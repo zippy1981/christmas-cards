@@ -47,7 +47,7 @@ mypy==2.4.0
     # via christmas-cards (pyproject.toml:dev)
 mypy-extensions==1.1.0
     # via mypy
-oauthlib==4.0.0
+oauthlib==4.0.1
     # via requests-oauthlib
 packaging==26.3
     # via pytest
@@ -59,7 +59,7 @@ pluggy==1.6.0
     # via
     #   pytest
     #   pytest-cov
-pyasn1==0.6.4
+pyasn1==0.6.5
     # via pyasn1-modules
 pyasn1-modules==0.4.2
     # via google-auth
