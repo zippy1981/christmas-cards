@@ -56,7 +56,7 @@ of teeth I realized it worked in 2023 because I printed from Linux.
 
 4. Run `xmascards geocode csv` to create `Geocoded_Addresses.csv`.
 
-5. Run `xmascards labels prepare` to make `For Labels.csv`.
+5. Run `xmascards labels prepare` to make `labels.csv`.
 
 6. Run `xmascards labels print` to make `avery_5160_labels.pdf`.
 

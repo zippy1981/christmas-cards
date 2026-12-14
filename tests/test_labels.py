@@ -6,6 +6,8 @@ from itertools import islice
 from pathlib import Path
 
 import pytest
+from reportlab import rl_config
+from reportlab.pdfbase.pdfmetrics import stringWidth
 
 from christmas_cards import labels
 from christmas_cards.errors import ChristmasCardsError
@@ -50,8 +52,8 @@ def test_label_positions_wrap_rows_and_pages() -> None:
 def test_prepare_and_print(run_cli: RunCli, tmp_path: Path) -> None:
     write_geocoded(tmp_path / "Geocoded_Addresses.csv", 31)
 
-    assert run_cli(["labels", "prepare"]) == "Wrote 31 addresses to For Labels.csv"
-    with (tmp_path / "For Labels.csv").open(newline="", encoding="utf-8") as f:
+    assert run_cli(["labels", "prepare"]) == "Wrote 31 addresses to labels.csv"
+    with (tmp_path / "labels.csv").open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     assert rows[0]["unexpected"] == "only on one row"
     assert rows[1]["unexpected"] == ""
@@ -88,3 +90,94 @@ def test_return_address_option(run_cli: RunCli, tmp_path: Path) -> None:
 def test_return_address_required(run_cli: RunCli) -> None:
     with pytest.raises(ChristmasCardsError, match="No return address"):
         run_cli(["labels", "return-address"])
+
+
+# --- wrapping long and multi-line fields ---------------------------------------------------
+
+
+def text_width(line: str, size: float) -> float:
+    return stringWidth(line, labels.FONT_NAME, size)
+
+
+def test_wrap_keeps_embedded_newline() -> None:
+    # The sheet cell is "Remollo\nc/o Guidance And Testing Division"; the newline must survive.
+    name = "Rochelle Marie Remollo\nc/o Guidance And Testing Division"
+    assert labels.wrap_line(name, labels.FONT_SIZE) == [
+        "Rochelle Marie Remollo",
+        "c/o Guidance And Testing Division",
+    ]
+
+
+def test_wrap_long_line_without_newline() -> None:
+    line = "Rochelle Marie Remollo care of the Guidance And Testing Division of Silliman University"
+    wrapped = labels.wrap_line(line, labels.FONT_SIZE)
+    assert len(wrapped) > 1
+    assert " ".join(wrapped) == line
+    assert all(text_width(w, labels.FONT_SIZE) <= labels.TEXT_WIDTH for w in wrapped)
+
+
+def test_wrap_breaks_a_word_wider_than_the_label() -> None:
+    word = "Llanfairpwllgwyngyllgogerychwyrndrobwllllantysiliogogogoch" * 2
+    wrapped = labels.wrap_line(f"to {word}", labels.FONT_SIZE)
+    assert "".join(wrapped[1:]) == word
+    assert all(text_width(w, labels.FONT_SIZE) <= labels.TEXT_WIDTH for w in wrapped)
+
+
+def test_wrap_keeps_blank_lines() -> None:
+    assert labels.wrap_line(" ", labels.FONT_SIZE) == [""]
+    assert labels.wrap_line("", labels.FONT_SIZE) == [""]
+
+
+def test_fit_lines_keeps_normal_labels_at_full_size() -> None:
+    lines = ["Ann Lee", "1 Main St", "Cranford, NJ 07016"]
+    assert labels.fit_lines(lines) == (labels.FONT_SIZE, lines)
+    # Up to four lines keep the original position on the label.
+    assert labels.first_baseline(0, labels.FONT_SIZE, 4) == labels.FIRST_BASELINE
+
+
+def test_fit_lines_shrinks_text_that_would_overflow() -> None:
+    lines = ["A very long name " * 6, "Some street " * 4, "Somewhere, ST 00000"]
+    size, wrapped = labels.fit_lines(lines)
+    assert size < labels.FONT_SIZE
+    assert len(wrapped) * size * labels.LEADING <= labels.LABEL_HEIGHT - 2 * labels.TEXT_PAD
+    top = labels.first_baseline(0, size, len(wrapped))
+    assert top < labels.FIRST_BASELINE + labels.LABEL_HEIGHT
+    assert top > labels.FIRST_BASELINE
+
+
+def test_fit_lines_gives_up_at_minimum_size() -> None:
+    size, _ = labels.fit_lines(["word " * 400])
+    assert size == labels.MIN_FONT_SIZE
+
+
+@pytest.fixture
+def uncompressed_pdf(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Write PDF page streams uncompressed, so tests can look for the drawn text."""
+    monkeypatch.setattr(rl_config, "pageCompression", 0)
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+def test_print_wraps_multiline_name(run_cli: RunCli, tmp_path: Path) -> None:
+    with (tmp_path / "labels.csv").open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, ["First Name", "Last Name", "streetName"])
+        writer.writeheader()
+        writer.writerow(
+            {
+                "First Name": "Rochelle Marie",
+                "Last Name": "Remollo\nc/o Guidance And Testing Division",
+                "streetName": "Silliman Street",
+            }
+        )
+    run_cli(["labels", "print"])
+    pdf = (tmp_path / "avery_5160_labels.pdf").read_bytes()
+    assert b"(Rochelle Marie Remollo) Tj" in pdf
+    assert b"(c/o Guidance And Testing Division) Tj" in pdf
+    assert b"Remolloc/o" not in pdf
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+def test_return_address_wraps_long_lines(run_cli: RunCli, tmp_path: Path) -> None:
+    long_line = "The Very Long Household Name of the Dearing Family " * 2
+    run_cli(["labels", "return-address", "--address", long_line.strip()])
+    pdf = (tmp_path / "avery_5160_return_addresses.pdf").read_bytes()
+    assert b"(The Very Long Household Name of the) Tj" in pdf

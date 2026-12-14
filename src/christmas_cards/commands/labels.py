@@ -14,7 +14,7 @@ app = App(name="labels", help="Prepare and print Avery 5160 mailing and return-a
 @app.command
 def prepare(
     geocoded_csv: Path = Path("Geocoded_Addresses.csv"),
-    labels_csv: Path = Path("For Labels.csv"),
+    labels_csv: Path = Path("labels.csv"),
 ) -> str:
     """Turn the geocoded address list into one row of label fields per recipient.
 
@@ -31,7 +31,7 @@ def prepare(
 
 @app.command(name="print")
 def print_labels(
-    labels_csv: Path = Path("For Labels.csv"),
+    labels_csv: Path = Path("labels.csv"),
     output_pdf: Path = Path("avery_5160_labels.pdf"),
 ) -> str:
     """Render the mailing labels as a PDF.

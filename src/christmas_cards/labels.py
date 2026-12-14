@@ -7,6 +7,7 @@ from pathlib import Path
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
+from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 
 PAGE_WIDTH, PAGE_HEIGHT = letter
@@ -20,6 +21,12 @@ COLUMNS = 3
 LABELS_PER_PAGE = 30
 FONT_NAME = "Helvetica"
 FONT_SIZE = 10
+MIN_FONT_SIZE = 6
+LEADING = 1.2  # line spacing as a multiple of the font size (ReportLab's default)
+TEXT_INSET = 0.1 * inch  # left and right padding inside a label
+TEXT_PAD = 0.06 * inch  # top and bottom padding inside a label
+TEXT_WIDTH = LABEL_WIDTH - 2 * TEXT_INSET
+FIRST_BASELINE = 0.6 * inch  # above the label's bottom, for labels that fit at full size
 
 type Row = dict[str, str]
 
@@ -74,6 +81,70 @@ def address_lines(row: Row) -> list[str]:
     ]
 
 
+def _split_word(word: str, font_size: float, width: float) -> list[str]:
+    """Break a word wider than ``width`` into pieces that fit, character by character."""
+    pieces: list[str] = []
+    piece = ""
+    for char in word:
+        if piece and stringWidth(piece + char, FONT_NAME, font_size) > width:
+            pieces.append(piece)
+            piece = char
+        else:
+            piece += char
+    return [*pieces, piece]
+
+
+def wrap_line(line: str, font_size: float, width: float = TEXT_WIDTH) -> list[str]:
+    """Split ``line`` at its own newlines, then word-wrap each part to ``width`` points.
+
+    Words wider than ``width`` are broken between characters. A blank part stays one blank
+    line, so the label keeps its shape.
+    """
+    wrapped: list[str] = []
+    for part in line.splitlines() or [""]:
+        current = ""
+        for word in part.split():
+            pieces = (
+                _split_word(word, font_size, width)
+                if stringWidth(word, FONT_NAME, font_size) > width
+                else [word]
+            )
+            for piece in pieces:
+                candidate = f"{current} {piece}" if current else piece
+                if current and stringWidth(candidate, FONT_NAME, font_size) > width:
+                    wrapped.append(current)
+                    current = piece
+                else:
+                    current = candidate
+        wrapped.append(current if current else part.strip())
+    return wrapped
+
+
+def fit_lines(lines: Iterable[str]) -> tuple[float, list[str]]:
+    """Wrap ``lines`` to the label width, shrinking the font until they fit its height.
+
+    Returns the font size and the wrapped lines. Below :data:`MIN_FONT_SIZE` the text is
+    left at that size even if it still overflows.
+    """
+    lines = list(lines)
+    usable_height = LABEL_HEIGHT - 2 * TEXT_PAD
+    size = float(FONT_SIZE)
+    while True:
+        wrapped = [w for line in lines for w in wrap_line(line, size)]
+        if len(wrapped) * size * LEADING <= usable_height or size <= MIN_FONT_SIZE:
+            return size, wrapped
+        size -= 0.5
+
+
+def first_baseline(label_y: float, font_size: float, line_count: int) -> float:
+    """Where the first line goes: the usual spot if everything fits below it, else the top."""
+    descent = 0.25 * font_size
+    below = (line_count - 1) * font_size * LEADING + descent
+    if font_size == FONT_SIZE and below <= FIRST_BASELINE - TEXT_PAD:
+        return label_y + FIRST_BASELINE
+    return label_y + LABEL_HEIGHT - TEXT_PAD - 0.75 * font_size
+
+
 def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
     """Render one mailing label per row of ``labels_csv``; return the label count."""
     c = canvas.Canvas(str(output_pdf), pagesize=letter)
@@ -88,9 +159,10 @@ def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
         for row, (x, y, new_page) in zip(csv.DictReader(infile), label_positions(), strict=False):
             if new_page:
                 c.showPage()
-            c.setFont(FONT_NAME, FONT_SIZE)
-            text = c.beginText(x + 0.1 * inch, y + 0.6 * inch)
-            for line in address_lines(row):
+            size, lines = fit_lines(address_lines(row))
+            text = c.beginText(x + TEXT_INSET, first_baseline(y, size, len(lines)))
+            text.setFont(FONT_NAME, size, size * LEADING)
+            for line in lines:
                 text.textLine(line)
             c.drawText(text)
             count += 1
@@ -104,7 +176,7 @@ def create_return_address_labels(return_address: str, output_pdf: Path) -> None:
     for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
         c.setFont(FONT_NAME, FONT_SIZE)
         text_y = y + 0.8 * inch
-        for line in return_address.splitlines():
-            c.drawString(x + 0.1 * inch, text_y, line)
+        for line in (w for raw in return_address.splitlines() for w in wrap_line(raw, FONT_SIZE)):
+            c.drawString(x + TEXT_INSET, text_y, line)
             text_y -= 0.13 * inch
     c.save()
