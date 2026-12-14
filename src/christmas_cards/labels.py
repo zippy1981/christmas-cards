@@ -71,17 +71,57 @@ def prepare_label_csv(geocoded_csv: Path, labels_csv: Path) -> int:
     return len(data)
 
 
+HOME_COUNTRY = "US"
+
+#: English names for countries Azure Maps names in their own language. USPS wants the
+#: destination country in English, in capitals, on the last line. Codes not listed fall back
+#: to Azure's ``country``.
+COUNTRY_NAMES = {
+    "AT": "Austria",
+    "BE": "Belgium",
+    "CA": "Canada",
+    "CH": "Switzerland",
+    "CN": "China",
+    "DE": "Germany",
+    "DK": "Denmark",
+    "ES": "Spain",
+    "FR": "France",
+    "GB": "United Kingdom",
+    "IT": "Italy",
+    "JP": "Japan",
+    "KR": "South Korea",
+    "MX": "Mexico",
+    "NL": "Netherlands",
+    "NO": "Norway",
+    "PH": "Philippines",
+    "PL": "Poland",
+    "PT": "Portugal",
+    "SE": "Sweden",
+}
+
+
+def country_line(row: Row) -> str | None:
+    """The destination country in capitals, or ``None`` for a domestic or unknown address."""
+    code = row.get("countryCode", "").upper()
+    if not code or code == HOME_COUNTRY:
+        return None
+    return (COUNTRY_NAMES.get(code) or row.get("country") or code).upper()
+
+
 def address_lines(row: Row) -> list[str]:
-    """The three lines printed on a mailing label for ``row``.
+    """The lines printed on a mailing label for ``row``.
 
     The ZIP+4 (``extendedPostalCode``) is used when Azure Maps has one; otherwise the plain
-    ``postalCode``, which is all it returns for many countries and some US addresses.
+    ``postalCode``, which is all it returns for many countries and some US addresses. Mail
+    leaving the US gets the country on a last line of its own.
     """
     postal_code = row.get("extendedPostalCode") or row.get("postalCode", "")
+    country = country_line(row)
     return [
         f"{row['First Name']} {row['Last Name']}",
         f"{row.get('streetNumber', '')} {row.get('streetName', '')}",
         f"{row.get('municipality', '')}, {row.get('countrySubdivision', '')} {postal_code}",
+        *([country] if country else []),
     ]
 
 

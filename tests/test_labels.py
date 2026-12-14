@@ -83,6 +83,26 @@ def test_postal_code_falls_back_to_postal_code(codes: dict[str, str], expected: 
     assert labels.address_lines(row)[2] == expected
 
 
+@pytest.mark.parametrize(
+    ("country", "expected"),
+    [
+        ({"countryCode": "US", "country": "United States"}, None),
+        ({}, None),
+        ({"countryCode": "ch", "country": "Schweiz"}, "SWITZERLAND"),
+        ({"countryCode": "BE", "country": "België"}, "BELGIUM"),
+        ({"countryCode": "ZZ", "country": "Elbonia"}, "ELBONIA"),
+        ({"countryCode": "ZZ"}, "ZZ"),
+    ],
+)
+def test_country_line(country: dict[str, str], expected: str | None) -> None:
+    row = {"First Name": "A", "Last Name": "B", "municipality": "Town", **country}
+    lines = labels.address_lines(row)
+    if expected is None:
+        assert len(lines) == 3
+    else:
+        assert lines[3] == expected
+
+
 def test_prepare_handles_failed_geocode() -> None:
     [row] = labels.prepare_label_rows([{"First Name": "A", "Last Name": "B", "Azure Address": ""}])
     assert row == {"First Name": "A", "Last Name": "B"}
