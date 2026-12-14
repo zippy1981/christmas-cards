@@ -108,19 +108,27 @@ def country_line(row: Row) -> str | None:
     return (COUNTRY_NAMES.get(code) or row.get("country") or code).upper()
 
 
+def postal_town(row: Row) -> str:
+    """The town to address mail to: the postal ``localName``, else the ``municipality``."""
+    return row.get("localName") or row.get("municipality", "")
+
+
 def address_lines(row: Row) -> list[str]:
     """The lines printed on a mailing label for ``row``.
 
-    The ZIP+4 (``extendedPostalCode``) is used when Azure Maps has one; otherwise the plain
+    The town is Azure Maps' ``localName``, the postal name the post office uses (Succasunna,
+    not the township of Roxbury), falling back to ``municipality``. The ZIP+4
+    (``extendedPostalCode``) is used when Azure Maps has one; otherwise the plain
     ``postalCode``, which is all it returns for many countries and some US addresses. Mail
     leaving the US gets the country on a last line of its own.
     """
+    town = postal_town(row)
     postal_code = row.get("extendedPostalCode") or row.get("postalCode", "")
     country = country_line(row)
     return [
         f"{row['First Name']} {row['Last Name']}",
         f"{row.get('streetNumber', '')} {row.get('streetName', '')}",
-        f"{row.get('municipality', '')}, {row.get('countrySubdivision', '')} {postal_code}",
+        f"{town}, {row.get('countrySubdivision', '')} {postal_code}",
         *([country] if country else []),
     ]
 

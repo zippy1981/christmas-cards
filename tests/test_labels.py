@@ -103,6 +103,20 @@ def test_country_line(country: dict[str, str], expected: str | None) -> None:
         assert lines[3] == expected
 
 
+@pytest.mark.parametrize(
+    ("names", "town"),
+    [
+        ({"municipality": "Roxbury", "localName": "Succasunna"}, "Succasunna"),
+        ({"municipality": "Cranford", "localName": ""}, "Cranford"),
+        ({"municipality": "Cranford"}, "Cranford"),
+    ],
+)
+def test_label_uses_postal_town(names: dict[str, str], town: str) -> None:
+    row = {"First Name": "A", "Last Name": "B", "countrySubdivision": "NJ", **names}
+    row["postalCode"] = "07876"
+    assert labels.address_lines(row)[2] == f"{town}, NJ 07876"
+
+
 def test_prepare_handles_failed_geocode() -> None:
     [row] = labels.prepare_label_rows([{"First Name": "A", "Last Name": "B", "Azure Address": ""}])
     assert row == {"First Name": "A", "Last Name": "B"}
