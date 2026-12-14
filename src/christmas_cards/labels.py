@@ -3,12 +3,15 @@
 import csv
 import json
 from collections.abc import Iterable, Iterator
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from reportlab.lib.pagesizes import letter
 from reportlab.lib.units import inch
 from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
+
+from christmas_cards.geocoding import ADDRESS_HASH_COLUMN, address_hash, has_address
 
 PAGE_WIDTH, PAGE_HEIGHT = letter
 LABEL_WIDTH = 2.625 * inch
@@ -50,7 +53,8 @@ def prepare_label_rows(geocoded_rows: Iterable[Row]) -> list[Row]:
     """Flatten each row's ``Azure Address`` JSON, keeping the names alongside it."""
     data: list[Row] = []
     for row in geocoded_rows:
-        address: Row = {k: str(v) for k, v in json.loads(row["Azure Address"] or "{}").items()}
+        azure = row.get("Azure Address") or "{}"
+        address: Row = {k: str(v) for k, v in json.loads(azure).items()}
         address["First Name"] = row["First Name"]
         address["Last Name"] = row["Last Name"]
         data.append(address)
@@ -60,8 +64,38 @@ def prepare_label_rows(geocoded_rows: Iterable[Row]) -> list[Row]:
 def prepare_label_csv(geocoded_csv: Path, labels_csv: Path) -> int:
     """Write the label data for ``geocoded_csv`` to ``labels_csv``; return the row count."""
     with geocoded_csv.open(newline="", encoding="utf-8") as infile:
-        data = prepare_label_rows(csv.DictReader(infile))
+        return write_label_csv(prepare_label_rows(csv.DictReader(infile)), labels_csv)
 
+
+@dataclass
+class SheetSelection:
+    """Rows of a geocoded Google Sheet sorted into those to label and those to skip."""
+
+    rows: list[Row] = field(default_factory=list)
+    blank: int = 0
+    stale: list[str] = field(default_factory=list)
+
+
+def select_sheet_rows(sheet_rows: Iterable[Row]) -> SheetSelection:
+    """Keep the rows with an address; note those not geocoded since the address changed.
+
+    Stale rows are still labelled, from their last geocoding result.
+    """
+    selection = SheetSelection()
+    for row in sheet_rows:
+        if not has_address(row):
+            selection.blank += 1
+            continue
+        if row.get(ADDRESS_HASH_COLUMN, "") != address_hash(row["Address"]):
+            selection.stale.append(
+                f"{row.get('First Name', '')} {row.get('Last Name', '')}".strip()
+            )
+        selection.rows.append(row)
+    return selection
+
+
+def write_label_csv(data: list[Row], labels_csv: Path) -> int:
+    """Write label rows from :func:`prepare_label_rows` to ``labels_csv``; return the count."""
     # Not every address has every field, so collect the columns from all rows.
     columns = sorted({column for row in data for column in row})
     with labels_csv.open("w", newline="", encoding="utf-8") as outfile:

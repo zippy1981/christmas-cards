@@ -64,4 +64,5 @@ committed and should be readable only by their owner.
   sheet shared with its `client_email` as an editor.
 - Editing an address in the sheet is enough to have it re-geocoded on the next run.
 - `labels prepare` still reads a CSV; download the geocoded sheet as CSV
-  (`Geocoded_Addresses.csv`) to make labels.
+  (`Geocoded_Addresses.csv`) to make labels. *Amended 2026-12-14:* `labels prepare` now
+  reads the geocoded sheet directly when `google_sheet_id` or `--spreadsheet` is given.
