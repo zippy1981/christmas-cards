@@ -34,6 +34,8 @@ def isolated_settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterat
         "DYNACONF_GOOGLE_WORKSHEET",
         "DYNACONF_GOOGLE_SERVICE_ACCOUNT_INFO",
         "DYNACONF_GOOGLE_SERVICE_ACCOUNT_FILE",
+        "DYNACONF_GOOGLE_SERVICE_ACCOUNT",
+        "DYNACONF_GOOGLE_PROJECT",
         "GOOGLE_APPLICATION_CREDENTIALS",
     ):
         monkeypatch.delenv(name, raising=False)

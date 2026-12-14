@@ -9,7 +9,7 @@ from typing import Any
 import google.auth
 import gspread
 import pytest
-from google.auth.exceptions import DefaultCredentialsError
+from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.oauth2 import service_account
 from gspread.utils import a1_to_rowcol
 
@@ -160,6 +160,8 @@ def fake_client(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         def open_by_key(self, key: str) -> Book:
             if key == "missing":
                 raise gspread.SpreadsheetNotFound
+            if key == "refused":
+                raise RefreshError("Unable to acquire impersonated credentials")  # type: ignore[no-untyped-call]
             calls["key"] = key
             return Book()
 
@@ -205,13 +207,21 @@ def test_geocode_sheet_by_url_and_worksheet(
 @pytest.mark.parametrize(
     ("args", "message"),
     [
-        (["missing"], "Spreadsheet missing not found"),
+        (["missing"], "Spreadsheet missing not found. Share the sheet with the service"),
+        (["refused"], "Unable to acquire impersonated credentials.*xmascards google setup"),
         (["k", "--worksheet", "Nope"], "Worksheet 'Nope' not found"),
     ],
 )
 def test_geocode_sheet_not_found(run_cli: RunCli, args: list[str], message: str) -> None:
     with pytest.raises(ChristmasCardsError, match=message):
         run_cli(["geocode", "sheet", *args])
+
+
+@pytest.mark.usefixtures("azure_key", "fake_client")
+def test_geocode_sheet_not_found_names_service_account(run_cli: RunCli, tmp_path: Path) -> None:
+    (tmp_path / "settings.toml").write_text('google_service_account = "sa@p.iam"\n')
+    with pytest.raises(ChristmasCardsError, match=r"Share the sheet with sa@p\.iam"):
+        run_cli(["geocode", "sheet", "missing"])
 
 
 def test_geocode_sheet_requires_spreadsheet(run_cli: RunCli) -> None:
@@ -288,5 +298,5 @@ def test_no_credentials(monkeypatch: pytest.MonkeyPatch) -> None:
         raise DefaultCredentialsError("none")  # type: ignore[no-untyped-call]
 
     monkeypatch.setattr(google.auth, "default", no_default)
-    with pytest.raises(ChristmasCardsError, match="application-default login"):
+    with pytest.raises(ChristmasCardsError, match="xmascards google setup"):
         google_sheets.load_credentials()
