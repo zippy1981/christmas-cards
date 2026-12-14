@@ -34,8 +34,10 @@ committed and should be readable only by their owner.
      (we suggest `~/.config/christmas-cards/service-account.json`). On POSIX systems the
      command refuses a file that group or other users can read, and tells you to `chmod 600` it;
   3. Google Application Default Credentials (`GOOGLE_APPLICATION_CREDENTIALS`, or
-     `gcloud auth application-default login` with the Sheets scope), which avoids a
-     long-lived key altogether.
+     `gcloud auth application-default login --impersonate-service-account=...` with the
+     Sheets scope), which avoids a long-lived key altogether. *Amended 2026-12-14:* Google
+     now blocks the Sheets scope for gcloud's default OAuth client ("This app is blocked"),
+     so ADC must impersonate the service account rather than act as the user directly.
 - `.gitignore` additionally ignores `*service-account*.json`, `client_secret*.json` and
   `credentials*.json` as a safety net.
 - The Google libraries are imported only when `geocode sheet` runs (see

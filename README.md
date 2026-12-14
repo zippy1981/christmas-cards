@@ -99,8 +99,24 @@ changed. Pass `--all` to re-geocode everything.
 
    The command refuses a key file that other users can read. Alternatively, keep the key in a
    secret store and export its JSON as `DYNACONF_GOOGLE_SERVICE_ACCOUNT_INFO` (for example a
-   GitHub Codespaces secret), or use Application Default Credentials:
-   `gcloud auth application-default login --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/spreadsheets`.
+   GitHub Codespaces secret).
+
+   **Keyless alternative: service account impersonation.** Skip creating a key, grant
+   yourself permission to mint short-lived tokens for the service account, and sign in through
+   Application Default Credentials:
+
+   ```sh
+   gcloud services enable iamcredentials.googleapis.com
+   gcloud iam service-accounts add-iam-policy-binding SERVICE_ACCOUNT_EMAIL \
+     --member=user:YOUR_GOOGLE_EMAIL --role=roles/iam.serviceAccountTokenCreator
+   gcloud auth application-default login \
+     --impersonate-service-account=SERVICE_ACCOUNT_EMAIL \
+     --scopes=https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/spreadsheets
+   ```
+
+   Leave `google_service_account_file` unset. A plain `gcloud auth application-default login`
+   without `--impersonate-service-account` does **not** work: Google shows "This app is
+   blocked" because gcloud's own client ID may not request the Sheets scope.
 
 4. Run it:
 

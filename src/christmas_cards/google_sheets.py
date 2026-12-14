@@ -62,7 +62,8 @@ def load_credentials() -> Credentials:
     2. ``google_service_account_file``: the path to a service-account key file, which must
        be readable only by its owner;
     3. Application Default Credentials (``GOOGLE_APPLICATION_CREDENTIALS``, or
-       ``gcloud auth application-default login``).
+       ``gcloud auth application-default login --impersonate-service-account=...``; Google
+       blocks the Sheets scope for gcloud's own client ID, so plain login no longer works).
     """
     settings = get_settings()
     info = settings.get("google_service_account_info")
@@ -89,8 +90,10 @@ def load_credentials() -> Credentials:
     except DefaultCredentialsError as exc:
         raise ChristmasCardsError(
             "No Google credentials found. Set google_service_account_file in .secrets.toml, "
-            "or run: gcloud auth application-default login "
-            f"--scopes=https://www.googleapis.com/auth/cloud-platform,{SCOPES[0]}"
+            "or impersonate a service account: gcloud auth application-default login "
+            "--impersonate-service-account=SERVICE_ACCOUNT_EMAIL "
+            f"--scopes=https://www.googleapis.com/auth/cloud-platform,{SCOPES[0]} "
+            "(see the README)"
         ) from exc
     return creds
 
