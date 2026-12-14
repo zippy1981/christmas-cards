@@ -14,16 +14,16 @@ So then I geocoded them in python. Then I could not correctly print Avery 5160 l
 
 2. Make a file called `Christmas Card List - Addresses.csv` and Make it have at least **First Name**, **Last Name** and **Address**
 
-```csv
-First Name,Last Name,Address
-George, Washington, 1600 Pensylvania Ave
-```
+   ```csv
+   First Name,Last Name,Address
+   George, Washington, 1600 Pensylvania Ave
+   ```
 
 3. Create an asure maps account and put the key in `.secrets.toml`
 
-```toml
-azure_map_key = "KEY_GOES_HERE"
-```
+   ```toml
+   azure_map_key = "KEY_GOES_HERE"
+   ```
 
 4. Run `python .\geocode_csv.py` to create `Geocoded_Addresses.csv`.
 
@@ -31,4 +31,4 @@ azure_map_key = "KEY_GOES_HERE"
 
 6. Run `print_labels.py` to make `avery_5160_labels.pdf`.
 
-7. Print the PDF. See [here](PrintingFromLinux.md)
+7. Print the PDF. See [Printing from Linux](PrintingFromLinux.md).
