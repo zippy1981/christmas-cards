@@ -13,6 +13,8 @@ from dataclasses import dataclass
 
 from i18naddress import InvalidAddressError, normalize_address
 
+from christmas_cards.labels import postal_town
+
 type Row = dict[str, str]
 
 FIELD_NAMES = {
@@ -42,7 +44,7 @@ def _address(row: Row, country_area: str) -> dict[str, str]:
     return {
         "country_code": row.get("countryCode", ""),
         "country_area": country_area,
-        "city": row.get("municipality", ""),
+        "city": postal_town(row),
         "postal_code": row.get("extendedPostalCode") or row.get("postalCode", ""),
         "street_address": f"{row.get('streetNumber', '')} {row.get('streetName', '')}".strip(),
     }

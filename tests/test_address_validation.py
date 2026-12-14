@@ -37,6 +37,7 @@ DUMAGUETE = {
         (CRANFORD | {"extendedPostalCode": "90210"}, {"postal_code": "invalid"}),
         (CRANFORD | {"countrySubdivision": "ZZ"}, {"country_area": "invalid"}),
         (CRANFORD | {"municipality": ""}, {"city": "required"}),
+        (CRANFORD | {"municipality": "", "localName": "Cranford"}, {}),
         # The region is rejected, so the province is tried and accepted.
         (DUMAGUETE, {}),
         (DUMAGUETE | {"countrySecondarySubdivision": "Atlantis"}, {"country_area": "invalid"}),

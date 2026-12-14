@@ -18,7 +18,7 @@ the list to another service, and stay cheap for a list of about 120 addresses.
   postal-code patterns (including US ZIP prefixes by state) and list of regions.
 - Azure Maps fields are mapped onto it: `countryCode`, `countrySubdivision` (or
   `countrySecondarySubdivision` when the first is rejected, because the Philippines, for
-  example, addresses mail by province), `municipality`, `extendedPostalCode` or `postalCode`,
+  example, addresses mail by province), `localName` (else `municipality`), `extendedPostalCode` or `postalCode`,
   and `streetNumber` plus `streetName`.
 - Problems are reported as a warning that lists each label and its bad fields. The labels
   are still written: the warning is a checklist, not a gate.
