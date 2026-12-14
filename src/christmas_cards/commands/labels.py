@@ -24,6 +24,10 @@ def prepare(
 ) -> str:
     """Turn the geocoded address list into one row of label fields per recipient.
 
+    Every address is checked offline against Google's per-country address rules (required
+    fields, postal-code formats, states and provinces), and any problems are listed. They
+    are still written, so check them by hand.
+
     The addresses come from the Google Sheet that ``xmascards geocode sheet`` filled in when
     ``--spreadsheet`` or the ``google_sheet_id`` setting is given, unless a CSV is passed.
     Otherwise they come from ``Geocoded_Addresses.csv``. Sheet rows without an address are
@@ -48,8 +52,9 @@ def prepare(
         raise ChristmasCardsError("Give either a geocoded CSV or --spreadsheet, not both.")
     if not spreadsheet:
         csv_path = geocoded_csv or DEFAULT_GEOCODED_CSV
-        count = labels.prepare_label_csv(csv_path, labels_csv)
-        return f"Wrote {count} addresses to {labels_csv}"
+        data = labels.read_geocoded_csv(csv_path)
+        count = labels.write_label_csv(data, labels_csv)
+        return f"Wrote {count} addresses to {labels_csv}" + _validation_warning(data)
 
     # Imported here so the Google libraries only load when a sheet is used.
     from christmas_cards import google_sheets
@@ -61,7 +66,8 @@ def prepare(
             "The sheet has no 'Azure Address' column. Run: xmascards geocode sheet"
         )
     selection = labels.select_sheet_rows(rows)
-    count = labels.write_label_csv(labels.prepare_label_rows(selection.rows), labels_csv)
+    data = labels.prepare_label_rows(selection.rows)
+    count = labels.write_label_csv(data, labels_csv)
     message = (
         f"Wrote {count} addresses from the Google Sheet to {labels_csv}; "
         f"skipped {selection.blank} without an address."
@@ -71,7 +77,21 @@ def prepare(
             f"\nWarning: {len(selection.stale)} addresses changed since they were geocoded "
             f"({', '.join(selection.stale)}). Run xmascards geocode sheet, then prepare again."
         )
-    return message
+    return message + _validation_warning(data)
+
+
+def _validation_warning(data: list[dict[str, str]]) -> str:
+    """A warning listing labels whose address is incomplete or inconsistent, or nothing."""
+    from christmas_cards.address_validation import validate_rows
+
+    problems = validate_rows(data)
+    if not problems:
+        return ""
+    lines = "".join(f"\n  {problem}" for problem in problems)
+    return (
+        f"\nWarning: {len(problems)} addresses look incomplete or inconsistent "
+        f"(still written; check them in the sheet):{lines}"
+    )
 
 
 @app.command(name="print")

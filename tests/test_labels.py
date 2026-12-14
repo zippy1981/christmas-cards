@@ -20,6 +20,7 @@ def write_geocoded(path: Path, count: int) -> None:
         writer.writeheader()
         for i in range(count):
             address = {
+                "countryCode": "US",
                 "streetNumber": str(i),
                 "streetName": "Main St",
                 "municipality": "Cranford",
@@ -233,7 +234,16 @@ def test_return_address_wraps_long_lines(run_cli: RunCli, tmp_path: Path) -> Non
 
 # --- labels prepare from the Google Sheet -------------------------------------------------
 
-AZURE = json.dumps({"streetNumber": "1", "streetName": "Main St", "municipality": "Cranford"})
+AZURE = json.dumps(
+    {
+        "countryCode": "US",
+        "countrySubdivision": "NJ",
+        "postalCode": "07016",
+        "streetNumber": "1",
+        "streetName": "Main St",
+        "municipality": "Cranford",
+    }
+)
 
 
 class SheetStub:
