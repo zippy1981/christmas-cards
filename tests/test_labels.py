@@ -69,6 +69,20 @@ def test_prepare_and_print(run_cli: RunCli, tmp_path: Path) -> None:
     assert b"/Count 2" in pdf
 
 
+@pytest.mark.parametrize(
+    ("codes", "expected"),
+    [
+        ({"extendedPostalCode": "07016-1234", "postalCode": "07016"}, "Cranford, NJ 07016-1234"),
+        ({"extendedPostalCode": "", "postalCode": "6200"}, "Cranford, NJ 6200"),
+        ({"postalCode": "07006"}, "Cranford, NJ 07006"),
+    ],
+)
+def test_postal_code_falls_back_to_postal_code(codes: dict[str, str], expected: str) -> None:
+    row = {"First Name": "A", "Last Name": "B", "municipality": "Cranford"}
+    row |= {"countrySubdivision": "NJ", **codes}
+    assert labels.address_lines(row)[2] == expected
+
+
 def test_prepare_handles_failed_geocode() -> None:
     [row] = labels.prepare_label_rows([{"First Name": "A", "Last Name": "B", "Azure Address": ""}])
     assert row == {"First Name": "A", "Last Name": "B"}

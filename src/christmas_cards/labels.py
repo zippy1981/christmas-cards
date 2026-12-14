@@ -72,12 +72,16 @@ def prepare_label_csv(geocoded_csv: Path, labels_csv: Path) -> int:
 
 
 def address_lines(row: Row) -> list[str]:
-    """The three lines printed on a mailing label for ``row``."""
+    """The three lines printed on a mailing label for ``row``.
+
+    The ZIP+4 (``extendedPostalCode``) is used when Azure Maps has one; otherwise the plain
+    ``postalCode``, which is all it returns for many countries and some US addresses.
+    """
+    postal_code = row.get("extendedPostalCode") or row.get("postalCode", "")
     return [
         f"{row['First Name']} {row['Last Name']}",
         f"{row.get('streetNumber', '')} {row.get('streetName', '')}",
-        f"{row.get('municipality', '')}, {row.get('countrySubdivision', '')} "
-        f"{row.get('extendedPostalCode', '')}",
+        f"{row.get('municipality', '')}, {row.get('countrySubdivision', '')} {postal_code}",
     ]
 
 
