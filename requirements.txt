@@ -94,7 +94,7 @@ ruff==0.16.10
     # via christmas-cards (pyproject.toml:dev)
 types-reportlab==5.0.0.20261008
     # via christmas-cards (pyproject.toml:dev)
-types-requests==2.33.0.20261006
+types-requests==2.33.0.20261030
     # via christmas-cards (pyproject.toml:dev)
 typing-extensions==4.16.0
     # via mypy
