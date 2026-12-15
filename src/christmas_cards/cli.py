@@ -28,6 +28,11 @@ app.command(
     help="Geocode the address list with OpenStreetMap and Azure Maps.",
 )
 app.command(
+    "christmas_cards.commands.google:app",
+    name="google",
+    help="Set up Google Cloud access for geocoding a Google Sheet.",
+)
+app.command(
     "christmas_cards.commands.labels:app",
     name="labels",
     help="Prepare and print Avery 5160 mailing and return-address labels.",

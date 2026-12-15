@@ -14,7 +14,7 @@ import google.auth
 import gspread
 import requests
 from google.auth.credentials import Credentials
-from google.auth.exceptions import DefaultCredentialsError
+from google.auth.exceptions import DefaultCredentialsError, RefreshError
 from google.oauth2 import service_account
 from gspread.utils import rowcol_to_a1
 
@@ -89,11 +89,8 @@ def load_credentials() -> Credentials:
         creds, _project = google.auth.default(scopes=SCOPES)
     except DefaultCredentialsError as exc:
         raise ChristmasCardsError(
-            "No Google credentials found. Set google_service_account_file in .secrets.toml, "
-            "or impersonate a service account: gcloud auth application-default login "
-            "--impersonate-service-account=SERVICE_ACCOUNT_EMAIL "
-            f"--scopes=https://www.googleapis.com/auth/cloud-platform,{SCOPES[0]} "
-            "(see the README)"
+            "No Google credentials found. Run: xmascards google setup PROJECT_ID "
+            "(or set google_service_account_file in .secrets.toml; see the README)"
         ) from exc
     return creds
 
@@ -107,10 +104,16 @@ def open_worksheet(spreadsheet: str, worksheet: str | None = None) -> gspread.Wo
         else:
             book = client.open_by_key(spreadsheet)
         return book.worksheet(worksheet) if worksheet else book.sheet1
-    except gspread.SpreadsheetNotFound as exc:
+    except RefreshError as exc:
         raise ChristmasCardsError(
-            f"Spreadsheet {spreadsheet} not found. If you use a service account, share the "
-            "sheet with its client_email."
+            f"Google refused the credentials ({exc.args[0] if exc.args else exc}). "
+            "If you impersonate a service account, check that it exists and that you may "
+            "impersonate it; rerunning xmascards google setup fixes both."
+        ) from exc
+    except gspread.SpreadsheetNotFound as exc:
+        account = get_settings().get("google_service_account") or "the service account"
+        raise ChristmasCardsError(
+            f"Spreadsheet {spreadsheet} not found. Share the sheet with {account} as an Editor."
         ) from exc
     except gspread.WorksheetNotFound as exc:
         raise ChristmasCardsError(f"Worksheet {worksheet!r} not found in {spreadsheet}.") from exc

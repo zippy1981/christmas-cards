@@ -76,6 +76,22 @@ geocoding columns back into the same sheet
 an **Address Hash** column, so later runs only geocode new rows and rows whose address
 changed. Pass `--all` to re-geocode everything.
 
+**Quick setup.** With the [Google Cloud SDK](https://cloud.google.com/sdk/docs/install)
+installed and signed in (`gcloud auth login`), one command creates everything, with no key
+file:
+
+```sh
+xmascards google setup my-xmascards-project --create-project
+```
+
+It enables the Sheets and IAM Credentials APIs, creates a `xmascards` service account, lets
+you impersonate it, signs Application Default Credentials in as it (a browser opens), and
+saves `google_project` and `google_service_account` to `settings.toml`. Every step is safe
+to repeat; drop `--create-project` to use an existing project (give its **ID**, not its
+number). Then share the sheet with the service account as an **Editor** and go to step 4.
+
+To set things up by hand instead:
+
 1. In the [Google Cloud console](https://console.cloud.google.com/), enable the
    **Google Sheets API**, create a **service account**, and create a JSON key for it.
 

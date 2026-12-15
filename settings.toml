@@ -9,3 +9,7 @@ Cranford, NJ 07016"""
 # first). The sheet holds personal data, so you may prefer to set these in .secrets.toml.
 # google_sheet_id = "1AbC..."
 # google_worksheet = "Addresses"
+
+# Google Cloud project and service account, written by `xmascards google setup`.
+google_project = "xmascards-zippy"
+google_service_account = "xmascards@xmascards-zippy.iam.gserviceaccount.com"
