@@ -119,6 +119,18 @@ def open_worksheet(spreadsheet: str, worksheet: str | None = None) -> gspread.Wo
         raise ChristmasCardsError(f"Worksheet {worksheet!r} not found in {spreadsheet}.") from exc
 
 
+def read_rows(ws: Worksheet) -> list[dict[str, str]]:
+    """Return the worksheet's rows as dicts keyed by its header row."""
+    values = ws.get_all_values()
+    if not values:
+        return []
+    # Rows come back padded to the sheet's width, so drop the header's trailing blanks.
+    header = list(values[0])
+    while header and not header[-1]:
+        header.pop()
+    return [dict(zip(header, cells, strict=False)) for cells in values[1:]]
+
+
 @dataclass
 class GeocodeSummary:
     """How many rows :func:`geocode_worksheet` geocoded, left alone, or skipped."""

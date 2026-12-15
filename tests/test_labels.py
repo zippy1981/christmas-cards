@@ -229,3 +229,101 @@ def test_return_address_wraps_long_lines(run_cli: RunCli, tmp_path: Path) -> Non
     run_cli(["labels", "return-address", "--address", long_line.strip()])
     pdf = (tmp_path / "avery_5160_return_addresses.pdf").read_bytes()
     assert b"(The Very Long Household Name of the) Tj" in pdf
+
+
+# --- labels prepare from the Google Sheet -------------------------------------------------
+
+AZURE = json.dumps({"streetNumber": "1", "streetName": "Main St", "municipality": "Cranford"})
+
+
+class SheetStub:
+    """Just enough of a worksheet for :func:`google_sheets.read_rows`."""
+
+    def __init__(self, rows: list[list[str]]) -> None:
+        self.rows = rows
+
+    def get_all_values(self) -> list[list[str]]:
+        return self.rows
+
+
+@pytest.fixture
+def sheet(monkeypatch: pytest.MonkeyPatch) -> dict[str, object]:
+    """Serve a geocoded sheet from ``open_worksheet``; records what was opened."""
+    from christmas_cards import google_sheets
+    from christmas_cards.geocoding import address_hash
+
+    opened: dict[str, object] = {
+        "rows": [
+            ["First Name", "Last Name", "Address", "Azure Address", "Address Hash", ""],
+            ["Ann", "Lee", "1 Main St", AZURE, address_hash("1 Main St"), ""],
+            ["Bob", "Ray", "2 Oak Ave", AZURE, address_hash("old address"), ""],
+            ["No", "Address", "  ", "", "", ""],
+        ]
+    }
+
+    def open_worksheet(spreadsheet: str, worksheet: str | None = None) -> SheetStub:
+        opened["spreadsheet"], opened["worksheet"] = spreadsheet, worksheet
+        return SheetStub(opened["rows"])  # type: ignore[arg-type]
+
+    monkeypatch.setattr(google_sheets, "open_worksheet", open_worksheet)
+    return opened
+
+
+def test_prepare_uses_configured_sheet(
+    run_cli: RunCli, tmp_path: Path, sheet: dict[str, object]
+) -> None:
+    (tmp_path / "settings.toml").write_text(
+        'google_sheet_id = "sheet-key"\ngoogle_worksheet = "Addresses"\n'
+    )
+    # A stale CSV must not be used when a sheet is configured.
+    write_geocoded(tmp_path / "Geocoded_Addresses.csv", 5)
+
+    result = run_cli(["labels", "prepare"])
+
+    assert sheet["spreadsheet"] == "sheet-key"
+    assert sheet["worksheet"] == "Addresses"
+    assert result == (
+        "Wrote 2 addresses from the Google Sheet to labels.csv; skipped 1 without an "
+        "address.\nWarning: 1 addresses changed since they were geocoded (Bob Ray). "
+        "Run xmascards geocode sheet, then prepare again."
+    )
+    with (tmp_path / "labels.csv").open(newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert [labels.address_lines(r)[:2] for r in rows] == [
+        ["Ann Lee", "1 Main St"],
+        ["Bob Ray", "1 Main St"],
+    ]
+
+
+def test_prepare_spreadsheet_option(run_cli: RunCli, sheet: dict[str, object]) -> None:
+    sheet["rows"] = sheet["rows"][:2]  # type: ignore[index]
+    result = run_cli(["labels", "prepare", "--spreadsheet", "other", "--worksheet", "Tab"])
+    assert (sheet["spreadsheet"], sheet["worksheet"]) == ("other", "Tab")
+    assert result == (
+        "Wrote 1 addresses from the Google Sheet to labels.csv; skipped 0 without an address."
+    )
+
+
+def test_prepare_csv_argument_overrides_configured_sheet(
+    run_cli: RunCli, tmp_path: Path, sheet: dict[str, object]
+) -> None:
+    (tmp_path / "settings.toml").write_text('google_sheet_id = "sheet-key"\n')
+    write_geocoded(tmp_path / "mine.csv", 3)
+    assert run_cli(["labels", "prepare", "mine.csv"]) == "Wrote 3 addresses to labels.csv"
+    assert "spreadsheet" not in sheet
+
+
+def test_prepare_csv_and_spreadsheet_conflict(run_cli: RunCli) -> None:
+    with pytest.raises(ChristmasCardsError, match="not both"):
+        run_cli(["labels", "prepare", "mine.csv", "--spreadsheet", "k"])
+
+
+def test_prepare_sheet_not_geocoded(run_cli: RunCli, sheet: dict[str, object]) -> None:
+    sheet["rows"] = [["First Name", "Last Name", "Address"], ["A", "B", "1 Main St"]]
+    with pytest.raises(ChristmasCardsError, match="Run: xmascards geocode sheet"):
+        run_cli(["labels", "prepare", "--spreadsheet", "k"])
+
+
+def test_prepare_empty_sheet(run_cli: RunCli, sheet: dict[str, object]) -> None:
+    sheet["rows"] = []
+    assert run_cli(["labels", "prepare", "--spreadsheet", "k"]).startswith("Wrote 0 addresses")

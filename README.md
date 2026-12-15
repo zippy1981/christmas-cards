@@ -141,8 +141,17 @@ To set things up by hand instead:
    xmascards geocode sheet --all    # re-geocode every address
    ```
 
-5. To print labels, download the sheet as CSV to `Geocoded_Addresses.csv` and continue with
-   `xmascards labels prepare`.
+5. Make and print the labels straight from the sheet:
+
+   ```sh
+   xmascards labels prepare         # reads google_sheet_id, writes labels.csv
+   xmascards labels print
+   ```
+
+   With `google_sheet_id` set, `labels prepare` reads the sheet instead of
+   `Geocoded_Addresses.csv`. Pass `--spreadsheet` to use a different sheet, or a CSV path
+   to use a CSV anyway. Rows without an address are skipped. Rows whose address changed
+   since they were geocoded are still labelled, with a warning to run `geocode sheet` first.
 
 ## Development setup
 
