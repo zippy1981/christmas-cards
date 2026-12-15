@@ -1,0 +1,234 @@
+"""Lay out Avery 5160 address labels (30 per US Letter page) as a PDF."""
+
+import csv
+import json
+from collections.abc import Iterable, Iterator
+from pathlib import Path
+
+from reportlab.lib.pagesizes import letter
+from reportlab.lib.units import inch
+from reportlab.pdfbase.pdfmetrics import stringWidth
+from reportlab.pdfgen import canvas
+
+PAGE_WIDTH, PAGE_HEIGHT = letter
+LABEL_WIDTH = 2.625 * inch
+LABEL_HEIGHT = 1.0 * inch
+MARGIN_X = 0.1875 * inch
+MARGIN_Y = 0.5 * inch
+SPACING_X = 0.125 * inch
+SPACING_Y = 0.0 * inch
+COLUMNS = 3
+LABELS_PER_PAGE = 30
+FONT_NAME = "Helvetica"
+FONT_SIZE = 10
+MIN_FONT_SIZE = 6
+LEADING = 1.2  # line spacing as a multiple of the font size (ReportLab's default)
+TEXT_INSET = 0.1 * inch  # left and right padding inside a label
+TEXT_PAD = 0.06 * inch  # top and bottom padding inside a label
+TEXT_WIDTH = LABEL_WIDTH - 2 * TEXT_INSET
+FIRST_BASELINE = 0.6 * inch  # above the label's bottom, for labels that fit at full size
+
+type Row = dict[str, str]
+
+
+def label_positions() -> Iterator[tuple[float, float, bool]]:
+    """Yield ``(x, y, new_page)`` for the bottom-left corner of each label, forever.
+
+    ``new_page`` is true for the first label of every page after the first.
+    """
+    count = 0
+    while True:
+        index = count % LABELS_PER_PAGE
+        row, column = divmod(index, COLUMNS)
+        x = MARGIN_X + column * (LABEL_WIDTH + SPACING_X)
+        y = PAGE_HEIGHT - MARGIN_Y - LABEL_HEIGHT - row * (LABEL_HEIGHT + SPACING_Y)
+        yield x, y, count > 0 and index == 0
+        count += 1
+
+
+def prepare_label_rows(geocoded_rows: Iterable[Row]) -> list[Row]:
+    """Flatten each row's ``Azure Address`` JSON, keeping the names alongside it."""
+    data: list[Row] = []
+    for row in geocoded_rows:
+        address: Row = {k: str(v) for k, v in json.loads(row["Azure Address"] or "{}").items()}
+        address["First Name"] = row["First Name"]
+        address["Last Name"] = row["Last Name"]
+        data.append(address)
+    return data
+
+
+def prepare_label_csv(geocoded_csv: Path, labels_csv: Path) -> int:
+    """Write the label data for ``geocoded_csv`` to ``labels_csv``; return the row count."""
+    with geocoded_csv.open(newline="", encoding="utf-8") as infile:
+        data = prepare_label_rows(csv.DictReader(infile))
+
+    # Not every address has every field, so collect the columns from all rows.
+    columns = sorted({column for row in data for column in row})
+    with labels_csv.open("w", newline="", encoding="utf-8") as outfile:
+        writer = csv.DictWriter(outfile, columns)
+        writer.writeheader()
+        writer.writerows(data)
+    return len(data)
+
+
+HOME_COUNTRY = "US"
+
+#: English names for countries Azure Maps names in their own language. USPS wants the
+#: destination country in English, in capitals, on the last line. Codes not listed fall back
+#: to Azure's ``country``.
+COUNTRY_NAMES = {
+    "AT": "Austria",
+    "BE": "Belgium",
+    "CA": "Canada",
+    "CH": "Switzerland",
+    "CN": "China",
+    "DE": "Germany",
+    "DK": "Denmark",
+    "ES": "Spain",
+    "FR": "France",
+    "GB": "United Kingdom",
+    "IT": "Italy",
+    "JP": "Japan",
+    "KR": "South Korea",
+    "MX": "Mexico",
+    "NL": "Netherlands",
+    "NO": "Norway",
+    "PH": "Philippines",
+    "PL": "Poland",
+    "PT": "Portugal",
+    "SE": "Sweden",
+}
+
+
+def country_line(row: Row) -> str | None:
+    """The destination country in capitals, or ``None`` for a domestic or unknown address."""
+    code = row.get("countryCode", "").upper()
+    if not code or code == HOME_COUNTRY:
+        return None
+    return (COUNTRY_NAMES.get(code) or row.get("country") or code).upper()
+
+
+def postal_town(row: Row) -> str:
+    """The town to address mail to: the postal ``localName``, else the ``municipality``."""
+    return row.get("localName") or row.get("municipality", "")
+
+
+def address_lines(row: Row) -> list[str]:
+    """The lines printed on a mailing label for ``row``.
+
+    The town is Azure Maps' ``localName``, the postal name the post office uses (Succasunna,
+    not the township of Roxbury), falling back to ``municipality``. The ZIP+4
+    (``extendedPostalCode``) is used when Azure Maps has one; otherwise the plain
+    ``postalCode``, which is all it returns for many countries and some US addresses. Mail
+    leaving the US gets the country on a last line of its own.
+    """
+    town = postal_town(row)
+    postal_code = row.get("extendedPostalCode") or row.get("postalCode", "")
+    country = country_line(row)
+    return [
+        f"{row['First Name']} {row['Last Name']}",
+        f"{row.get('streetNumber', '')} {row.get('streetName', '')}",
+        f"{town}, {row.get('countrySubdivision', '')} {postal_code}",
+        *([country] if country else []),
+    ]
+
+
+def _split_word(word: str, font_size: float, width: float) -> list[str]:
+    """Break a word wider than ``width`` into pieces that fit, character by character."""
+    pieces: list[str] = []
+    piece = ""
+    for char in word:
+        if piece and stringWidth(piece + char, FONT_NAME, font_size) > width:
+            pieces.append(piece)
+            piece = char
+        else:
+            piece += char
+    return [*pieces, piece]
+
+
+def wrap_line(line: str, font_size: float, width: float = TEXT_WIDTH) -> list[str]:
+    """Split ``line`` at its own newlines, then word-wrap each part to ``width`` points.
+
+    Words wider than ``width`` are broken between characters. A blank part stays one blank
+    line, so the label keeps its shape.
+    """
+    wrapped: list[str] = []
+    for part in line.splitlines() or [""]:
+        current = ""
+        for word in part.split():
+            pieces = (
+                _split_word(word, font_size, width)
+                if stringWidth(word, FONT_NAME, font_size) > width
+                else [word]
+            )
+            for piece in pieces:
+                candidate = f"{current} {piece}" if current else piece
+                if current and stringWidth(candidate, FONT_NAME, font_size) > width:
+                    wrapped.append(current)
+                    current = piece
+                else:
+                    current = candidate
+        wrapped.append(current if current else part.strip())
+    return wrapped
+
+
+def fit_lines(lines: Iterable[str]) -> tuple[float, list[str]]:
+    """Wrap ``lines`` to the label width, shrinking the font until they fit its height.
+
+    Returns the font size and the wrapped lines. Below :data:`MIN_FONT_SIZE` the text is
+    left at that size even if it still overflows.
+    """
+    lines = list(lines)
+    usable_height = LABEL_HEIGHT - 2 * TEXT_PAD
+    size = float(FONT_SIZE)
+    while True:
+        wrapped = [w for line in lines for w in wrap_line(line, size)]
+        if len(wrapped) * size * LEADING <= usable_height or size <= MIN_FONT_SIZE:
+            return size, wrapped
+        size -= 0.5
+
+
+def first_baseline(label_y: float, font_size: float, line_count: int) -> float:
+    """Where the first line goes: the usual spot if everything fits below it, else the top."""
+    descent = 0.25 * font_size
+    below = (line_count - 1) * font_size * LEADING + descent
+    if font_size == FONT_SIZE and below <= FIRST_BASELINE - TEXT_PAD:
+        return label_y + FIRST_BASELINE
+    return label_y + LABEL_HEIGHT - TEXT_PAD - 0.75 * font_size
+
+
+def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
+    """Render one mailing label per row of ``labels_csv``; return the label count."""
+    c = canvas.Canvas(str(output_pdf), pagesize=letter)
+
+    # A border around the first page helps check the printer isn't scaling the page.
+    border_thickness = 2  # px
+    c.setLineWidth(border_thickness / 72 * inch)
+    c.rect(0, 0, PAGE_WIDTH - 2, PAGE_HEIGHT - 2, stroke=1, fill=0)
+
+    count = 0
+    with labels_csv.open(newline="", encoding="utf-8") as infile:
+        for row, (x, y, new_page) in zip(csv.DictReader(infile), label_positions(), strict=False):
+            if new_page:
+                c.showPage()
+            size, lines = fit_lines(address_lines(row))
+            text = c.beginText(x + TEXT_INSET, first_baseline(y, size, len(lines)))
+            text.setFont(FONT_NAME, size, size * LEADING)
+            for line in lines:
+                text.textLine(line)
+            c.drawText(text)
+            count += 1
+    c.save()
+    return count
+
+
+def create_return_address_labels(return_address: str, output_pdf: Path) -> None:
+    """Render a full page of ``return_address`` labels."""
+    c = canvas.Canvas(str(output_pdf), pagesize=letter)
+    for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
+        c.setFont(FONT_NAME, FONT_SIZE)
+        text_y = y + 0.8 * inch
+        for line in (w for raw in return_address.splitlines() for w in wrap_line(raw, FONT_SIZE)):
+            c.drawString(x + TEXT_INSET, text_y, line)
+            text_y -= 0.13 * inch
+    c.save()
