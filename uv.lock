@@ -314,6 +314,7 @@ dependencies = [
     { name = "cyclopts" },
     { name = "dynaconf" },
     { name = "google-auth" },
+    { name = "google-i18n-address" },
     { name = "gspread" },
     { name = "reportlab" },
     { name = "requests" },
@@ -346,6 +347,7 @@ requires-dist = [
     { name = "cyclopts", specifier = ">=5.1,<6" },
     { name = "dynaconf", specifier = ">=3.2,<4" },
     { name = "google-auth", specifier = ">=2.40,<3" },
+    { name = "google-i18n-address", specifier = ">=3.1,<4" },
     { name = "gspread", specifier = ">=6.1,<7" },
     { name = "reportlab", specifier = ">=4.2" },
     { name = "requests", specifier = ">=2.32" },
@@ -622,6 +624,18 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c4/40/1d7901e454831247e377ef3f642cb857cc0e82ec4d2380b7a148a48f20d1/google_auth_oauthlib-1.5.0.tar.gz", hash = "sha256:b351107c7dd9017f426cbb0272ea1bc04f469020fd18f4443c7d40362e0b1510", size = 23926, upload-time = "2026-09-29T19:25:56.699Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/5a/bb/b5cc0757ad2f8068e7eb7180c37f82eb488627624c1b1214aa47ddbc032c/google_auth_oauthlib-1.5.0-py3-none-any.whl", hash = "sha256:71625fdea21c6c03217eb9ff13741c3096e6d257ebca0ad084dbd6e9f4aa4ef4", size = 20348, upload-time = "2026-09-29T19:25:31.842Z" },
+]
+
+[[package]]
+name = "google-i18n-address"
+version = "3.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "requests" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/fe/52/d00c490e19a727ee67e97ff04fd2ed7003088b0e28f40604784c97c4c946/google_i18n_address-3.1.1.tar.gz", hash = "sha256:c9ea70e35cb312948651fbbbe4ad4ba97781e129096502fab6ed4e94f629ab0e", size = 721615, upload-time = "2024-09-04T08:53:07.683Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/37/75/c4dadb4845c8c930b94c8ff9d2dfa9855c0a005366af539fee8095e30765/google_i18n_address-3.1.1-py2.py3-none-any.whl", hash = "sha256:f66f4fd2b75d1cd371fc0a7678a1d656da4aa3b32932279e78dd6cae776fc23d", size = 772645, upload-time = "2024-09-04T08:53:05.506Z" },
 ]
 
 [[package]]

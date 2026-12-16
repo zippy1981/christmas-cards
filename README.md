@@ -153,6 +153,12 @@ To set things up by hand instead:
    to use a CSV anyway. Rows without an address are skipped. Rows whose address changed
    since they were geocoded are still labelled, with a warning to run `geocode sheet` first.
 
+   `labels prepare` also checks every address offline against Google's per-country address
+   rules ([google-i18n-address](https://github.com/mirumee/google-i18n-address)). It lists
+   any label with a missing or malformed field, a ZIP code that doesn't match its state, or
+   an unknown state or province. Those labels are still written, so check them by hand. This
+   catches incomplete addresses, not addresses that don't exist.
+
 ## Development setup
 
 You need Python 3.12 or newer (3.13 is the default; see `.python-version`). Always

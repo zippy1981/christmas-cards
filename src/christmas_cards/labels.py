@@ -61,10 +61,15 @@ def prepare_label_rows(geocoded_rows: Iterable[Row]) -> list[Row]:
     return data
 
 
+def read_geocoded_csv(geocoded_csv: Path) -> list[Row]:
+    """Read ``geocoded_csv`` and return its label rows (see :func:`prepare_label_rows`)."""
+    with geocoded_csv.open(newline="", encoding="utf-8") as infile:
+        return prepare_label_rows(csv.DictReader(infile))
+
+
 def prepare_label_csv(geocoded_csv: Path, labels_csv: Path) -> int:
     """Write the label data for ``geocoded_csv`` to ``labels_csv``; return the row count."""
-    with geocoded_csv.open(newline="", encoding="utf-8") as infile:
-        return write_label_csv(prepare_label_rows(csv.DictReader(infile)), labels_csv)
+    return write_label_csv(read_geocoded_csv(geocoded_csv), labels_csv)
 
 
 @dataclass

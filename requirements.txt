@@ -31,6 +31,8 @@ google-auth==2.61.0
     #   gspread
 google-auth-oauthlib==1.5.0
     # via gspread
+google-i18n-address==3.1.1
+    # via christmas-cards (pyproject.toml)
 gspread==6.2.1
     # via christmas-cards (pyproject.toml)
 idna==3.20
@@ -81,6 +83,7 @@ reportlab==5.0.1
 requests==2.34.2
     # via
     #   christmas-cards (pyproject.toml)
+    #   google-i18n-address
     #   requests-oauthlib
 requests-oauthlib==2.0.0
     # via google-auth-oauthlib
