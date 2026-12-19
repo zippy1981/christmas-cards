@@ -344,3 +344,16 @@ def test_template(run_cli: RunCli, tmp_path: Path) -> None:
         "Wrote the label template to avery_5160_template.pdf"
     )
     assert (tmp_path / "avery_5160_template.pdf").read_bytes().startswith(b"%PDF")
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+@pytest.mark.parametrize(("argv", "rects"), [([], 1), (["--borders"], 1 + 2 * 2 * 30)])
+def test_print_borders(run_cli: RunCli, tmp_path: Path, argv: list[str], rects: int) -> None:
+    write_geocoded(tmp_path / "Geocoded_Addresses.csv", 31)
+    run_cli(["labels", "prepare"])
+    assert run_cli(["labels", "print", *argv]) == ("Wrote 31 labels to avery_5160_labels.pdf")
+    pdf = (tmp_path / "avery_5160_labels.pdf").read_bytes()
+    # The page-edge border, then with --borders a solid and a dashed box for every label
+    # slot on both pages.
+    assert pdf.count(b" re ") == rects
+    assert (b"[3 2] 0 d" in pdf) == bool(argv)

@@ -236,8 +236,30 @@ def first_baseline(label_y: float, font_size: float, line_count: int) -> float:
     return label_y + LABEL_HEIGHT - TEXT_PAD - 0.75 * font_size
 
 
-def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
-    """Render one mailing label per row of ``labels_csv``; return the label count."""
+def draw_label_outlines(c: canvas.Canvas) -> None:
+    """Outline every label on the current page.
+
+    A solid box is the exact size and position of each Avery 5160 label. Inside it, a dashed
+    box marks the padding (:data:`TEXT_INSET` left and right, :data:`TEXT_PAD` top and
+    bottom) that the address text is kept within.
+    """
+    c.saveState()
+    c.setLineWidth(0.5)
+    for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
+        c.setDash()
+        c.rect(x, y, LABEL_WIDTH, LABEL_HEIGHT, stroke=1, fill=0)
+        c.setDash(3, 2)
+        inner_height = LABEL_HEIGHT - 2 * TEXT_PAD
+        c.rect(x + TEXT_INSET, y + TEXT_PAD, TEXT_WIDTH, inner_height, stroke=1, fill=0)
+    c.restoreState()
+
+
+def create_address_labels(labels_csv: Path, output_pdf: Path, *, borders: bool = False) -> int:
+    """Render one mailing label per row of ``labels_csv``; return the label count.
+
+    With ``borders``, every page also gets the label outlines from
+    :func:`draw_label_outlines`, to see where the text falls on each label.
+    """
     with labels_csv.open(newline="", encoding="utf-8") as infile:
         rows = list(csv.DictReader(infile))
 
@@ -248,10 +270,14 @@ def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
         border_thickness = 2  # px
         c.setLineWidth(border_thickness / 72 * inch)
         c.rect(0, 0, PAGE_WIDTH - 2, PAGE_HEIGHT - 2, stroke=1, fill=0)
+        if borders:
+            draw_label_outlines(c)
 
         for row, (x, y, new_page) in zip(rows, label_positions(), strict=False):
             if new_page:
                 c.showPage()
+                if borders:
+                    draw_label_outlines(c)
             size, lines = fit_lines(address_lines(row))
             text = c.beginText(x + TEXT_INSET, first_baseline(y, size, len(lines)))
             text.setFont(FONT_NAME, size, size * LEADING)
@@ -279,18 +305,10 @@ def create_return_address_labels(return_address: str, output_pdf: Path) -> None:
 def create_template(output_pdf: Path) -> None:
     """Render one page of label outlines, to check the layout against a sheet of labels.
 
-    Each label is a solid box the exact size and position of an Avery 5160 label. Inside it,
-    a dashed box marks the padding (:data:`TEXT_INSET` left and right, :data:`TEXT_PAD` top
-    and bottom) that the address text is kept within. Print it at 100% scale on plain paper
-    and hold it against a label sheet up to the light.
+    See :func:`draw_label_outlines`. Print it at 100% scale on plain paper and hold it
+    against a label sheet up to the light.
     """
     with output_pdf.open("wb") as out:
         c = canvas.Canvas(out, pagesize=letter)
-        c.setLineWidth(0.5)
-        for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
-            c.setDash()
-            c.rect(x, y, LABEL_WIDTH, LABEL_HEIGHT, stroke=1, fill=0)
-            c.setDash(3, 2)
-            inner_height = LABEL_HEIGHT - 2 * TEXT_PAD
-            c.rect(x + TEXT_INSET, y + TEXT_PAD, TEXT_WIDTH, inner_height, stroke=1, fill=0)
+        draw_label_outlines(c)
         c.save()

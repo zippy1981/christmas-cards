@@ -103,6 +103,8 @@ def _validation_warning(data: list[dict[str, str]]) -> str:
 def print_labels(
     labels_csv: StdioPath = StdioPath("labels.csv"),
     output_pdf: StdioPath = StdioPath("avery_5160_labels.pdf"),
+    *,
+    borders: bool = False,
 ) -> str | None:
     """Render the mailing labels as a PDF.
 
@@ -113,8 +115,12 @@ def print_labels(
     output_pdf
         PDF to write, or ``-`` for standard output. Print it at 100% scale (see
         PrintingFromLinux.md).
+    borders
+        Also draw each label's outline (solid) and the text padding inside it (dashed), as
+        ``xmascards labels template`` does, to see where the text falls. For test prints
+        on plain paper.
     """
-    count = labels.create_address_labels(labels_csv, output_pdf)
+    count = labels.create_address_labels(labels_csv, output_pdf, borders=borders)
     return report(f"Wrote {count} labels to {describe(output_pdf)}", output_pdf)
 
 
