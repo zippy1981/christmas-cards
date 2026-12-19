@@ -1,5 +1,7 @@
 """Shared pytest fixtures."""
 
+import io
+import sys
 from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path
 from typing import Any
@@ -21,6 +23,19 @@ def run_cli() -> RunCli:
         return app(list(argv), result_action="return_value", exit_on_error=False)
 
     return _run
+
+
+type FeedStdin = Callable[[bytes], None]
+
+
+@pytest.fixture
+def feed_stdin(monkeypatch: pytest.MonkeyPatch) -> FeedStdin:
+    """Replace standard input with the given bytes."""
+
+    def _feed(data: bytes) -> None:
+        monkeypatch.setattr(sys, "stdin", io.TextIOWrapper(io.BytesIO(data)))
+
+    return _feed
 
 
 @pytest.fixture(autouse=True)

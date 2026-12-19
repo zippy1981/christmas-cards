@@ -101,6 +101,10 @@ select = [
     "PT",       # flake8-pytest-style
 ]
 
+[tool.ruff.lint.flake8-bugbear]
+# A Path subclass, so as safe a default argument as Path itself.
+extend-immutable-calls = ["cyclopts.types.StdioPath"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

@@ -238,16 +238,18 @@ def first_baseline(label_y: float, font_size: float, line_count: int) -> float:
 
 def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
     """Render one mailing label per row of ``labels_csv``; return the label count."""
-    c = canvas.Canvas(str(output_pdf), pagesize=letter)
-
-    # A border around the first page helps check the printer isn't scaling the page.
-    border_thickness = 2  # px
-    c.setLineWidth(border_thickness / 72 * inch)
-    c.rect(0, 0, PAGE_WIDTH - 2, PAGE_HEIGHT - 2, stroke=1, fill=0)
-
-    count = 0
     with labels_csv.open(newline="", encoding="utf-8") as infile:
-        for row, (x, y, new_page) in zip(csv.DictReader(infile), label_positions(), strict=False):
+        rows = list(csv.DictReader(infile))
+
+    with output_pdf.open("wb") as out:
+        c = canvas.Canvas(out, pagesize=letter)
+
+        # A border around the first page helps check the printer isn't scaling the page.
+        border_thickness = 2  # px
+        c.setLineWidth(border_thickness / 72 * inch)
+        c.rect(0, 0, PAGE_WIDTH - 2, PAGE_HEIGHT - 2, stroke=1, fill=0)
+
+        for row, (x, y, new_page) in zip(rows, label_positions(), strict=False):
             if new_page:
                 c.showPage()
             size, lines = fit_lines(address_lines(row))
@@ -256,18 +258,39 @@ def create_address_labels(labels_csv: Path, output_pdf: Path) -> int:
             for line in lines:
                 text.textLine(line)
             c.drawText(text)
-            count += 1
-    c.save()
-    return count
+        c.save()
+    return len(rows)
 
 
 def create_return_address_labels(return_address: str, output_pdf: Path) -> None:
     """Render a full page of ``return_address`` labels."""
-    c = canvas.Canvas(str(output_pdf), pagesize=letter)
-    for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
-        c.setFont(FONT_NAME, FONT_SIZE)
-        text_y = y + 0.8 * inch
-        for line in (w for raw in return_address.splitlines() for w in wrap_line(raw, FONT_SIZE)):
-            c.drawString(x + TEXT_INSET, text_y, line)
-            text_y -= 0.13 * inch
-    c.save()
+    lines = [w for raw in return_address.splitlines() for w in wrap_line(raw, FONT_SIZE)]
+    with output_pdf.open("wb") as out:
+        c = canvas.Canvas(out, pagesize=letter)
+        for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
+            c.setFont(FONT_NAME, FONT_SIZE)
+            text_y = y + 0.8 * inch
+            for line in lines:
+                c.drawString(x + TEXT_INSET, text_y, line)
+                text_y -= 0.13 * inch
+        c.save()
+
+
+def create_template(output_pdf: Path) -> None:
+    """Render one page of label outlines, to check the layout against a sheet of labels.
+
+    Each label is a solid box the exact size and position of an Avery 5160 label. Inside it,
+    a dashed box marks the padding (:data:`TEXT_INSET` left and right, :data:`TEXT_PAD` top
+    and bottom) that the address text is kept within. Print it at 100% scale on plain paper
+    and hold it against a label sheet up to the light.
+    """
+    with output_pdf.open("wb") as out:
+        c = canvas.Canvas(out, pagesize=letter)
+        c.setLineWidth(0.5)
+        for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
+            c.setDash()
+            c.rect(x, y, LABEL_WIDTH, LABEL_HEIGHT, stroke=1, fill=0)
+            c.setDash(3, 2)
+            inner_height = LABEL_HEIGHT - 2 * TEXT_PAD
+            c.rect(x + TEXT_INSET, y + TEXT_PAD, TEXT_WIDTH, inner_height, stroke=1, fill=0)
+        c.save()

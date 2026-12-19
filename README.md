@@ -60,13 +60,27 @@ of teeth I realized it worked in 2023 because I printed from Linux.
 
 6. Run `xmascards labels print` to make `avery_5160_labels.pdf`.
 
+   To check the alignment first, run `xmascards labels template` to make
+   `avery_5160_template.pdf`: a solid box the exact size of each label, with a dashed box
+   inside marking the padding the text stays within. Print it on plain paper at 100% scale
+   and hold it against a label sheet up to the light.
+
 7. Optionally, run `xmascards labels return-address` to make a page of return-address
    labels. The address comes from `return_address` in `settings.toml`, or `--address`.
 
 8. Print the PDF at 100% scale. See [Printing from Linux](PrintingFromLinux.md).
 
 Every command takes its input and output paths as optional arguments; run any command with
-`--help` for details.
+`--help` for details. Give `-` for a path to read standard input or write standard output
+([ADR 0018](docs/adr/0018-dash-for-standard-input-and-output.md)), so commands can be chained
+and PDFs sent straight to the printer:
+
+```sh
+xmascards labels template - | lp -o print-scaling=none
+xmascards labels prepare - - < Geocoded_Addresses.csv | xmascards labels print - - | lp
+```
+
+When a command writes to standard output, its status message goes to standard error.
 
 ## Geocoding the Google Sheet directly
 

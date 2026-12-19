@@ -3,10 +3,12 @@
 from pathlib import Path
 
 from cyclopts import App
+from cyclopts.types import StdioPath
 
 from christmas_cards import labels
 from christmas_cards.config import get_settings
 from christmas_cards.errors import ChristmasCardsError
+from christmas_cards.streams import describe, report
 
 app = App(name="labels", help="Prepare and print Avery 5160 mailing and return-address labels.")
 
@@ -16,12 +18,12 @@ DEFAULT_GEOCODED_CSV = Path("Geocoded_Addresses.csv")
 
 @app.command
 def prepare(
-    geocoded_csv: Path | None = None,
-    labels_csv: Path = Path("labels.csv"),
+    geocoded_csv: StdioPath | None = None,
+    labels_csv: StdioPath = StdioPath("labels.csv"),
     *,
     spreadsheet: str | None = None,
     worksheet: str | None = None,
-) -> str:
+) -> str | None:
     """Turn the geocoded address list into one row of label fields per recipient.
 
     Every address is checked offline against Google's per-country address rules (required
@@ -36,10 +38,10 @@ def prepare(
     Parameters
     ----------
     geocoded_csv
-        Output of ``xmascards geocode csv``. Giving it reads the CSV even when
-        ``google_sheet_id`` is set.
+        Output of ``xmascards geocode csv``, or ``-`` for standard input. Giving it reads
+        the CSV even when ``google_sheet_id`` is set.
     labels_csv
-        Where to write the label fields.
+        Where to write the label fields, or ``-`` for standard output.
     spreadsheet
         Geocoded Google Sheet URL or key. Defaults to ``google_sheet_id`` in the settings.
     worksheet
@@ -54,7 +56,10 @@ def prepare(
         csv_path = geocoded_csv or DEFAULT_GEOCODED_CSV
         data = labels.read_geocoded_csv(csv_path)
         count = labels.write_label_csv(data, labels_csv)
-        return f"Wrote {count} addresses to {labels_csv}" + _validation_warning(data)
+        return report(
+            f"Wrote {count} addresses to {describe(labels_csv)}" + _validation_warning(data),
+            labels_csv,
+        )
 
     # Imported here so the Google libraries only load when a sheet is used.
     from christmas_cards import google_sheets
@@ -69,7 +74,7 @@ def prepare(
     data = labels.prepare_label_rows(selection.rows)
     count = labels.write_label_csv(data, labels_csv)
     message = (
-        f"Wrote {count} addresses from the Google Sheet to {labels_csv}; "
+        f"Wrote {count} addresses from the Google Sheet to {describe(labels_csv)}; "
         f"skipped {selection.blank} without an address."
     )
     if selection.stale:
@@ -77,7 +82,7 @@ def prepare(
             f"\nWarning: {len(selection.stale)} addresses changed since they were geocoded "
             f"({', '.join(selection.stale)}). Run xmascards geocode sheet, then prepare again."
         )
-    return message + _validation_warning(data)
+    return report(message + _validation_warning(data), labels_csv)
 
 
 def _validation_warning(data: list[dict[str, str]]) -> str:
@@ -96,34 +101,52 @@ def _validation_warning(data: list[dict[str, str]]) -> str:
 
 @app.command(name="print")
 def print_labels(
-    labels_csv: Path = Path("labels.csv"),
-    output_pdf: Path = Path("avery_5160_labels.pdf"),
-) -> str:
+    labels_csv: StdioPath = StdioPath("labels.csv"),
+    output_pdf: StdioPath = StdioPath("avery_5160_labels.pdf"),
+) -> str | None:
     """Render the mailing labels as a PDF.
 
     Parameters
     ----------
     labels_csv
-        Output of ``xmascards labels prepare``.
+        Output of ``xmascards labels prepare``, or ``-`` for standard input.
     output_pdf
-        PDF to write. Print it at 100% scale (see PrintingFromLinux.md).
+        PDF to write, or ``-`` for standard output. Print it at 100% scale (see
+        PrintingFromLinux.md).
     """
     count = labels.create_address_labels(labels_csv, output_pdf)
-    return f"Wrote {count} labels to {output_pdf}"
+    return report(f"Wrote {count} labels to {describe(output_pdf)}", output_pdf)
+
+
+@app.command
+def template(output_pdf: StdioPath = StdioPath("avery_5160_template.pdf")) -> str | None:
+    """Render a page of label outlines to check the layout lines up with a label sheet.
+
+    Solid boxes are the exact size and position of each Avery 5160 label; the dashed box
+    inside each marks the padding the address text stays within.
+
+    Parameters
+    ----------
+    output_pdf
+        PDF to write, or ``-`` for standard output. Print it at 100% scale on plain paper
+        (see PrintingFromLinux.md).
+    """
+    labels.create_template(output_pdf)
+    return report(f"Wrote the label template to {describe(output_pdf)}", output_pdf)
 
 
 @app.command
 def return_address(
-    output_pdf: Path = Path("avery_5160_return_addresses.pdf"),
+    output_pdf: StdioPath = StdioPath("avery_5160_return_addresses.pdf"),
     *,
     address: str | None = None,
-) -> str:
+) -> str | None:
     """Render a page of return-address labels as a PDF.
 
     Parameters
     ----------
     output_pdf
-        PDF to write.
+        PDF to write, or ``-`` for standard output.
     address
         Return address, one line per label line. Defaults to ``return_address`` in the settings.
     """
@@ -133,4 +156,4 @@ def return_address(
             "No return address. Pass --address or set return_address in settings.toml."
         )
     labels.create_return_address_labels(address, output_pdf)
-    return f"Wrote return-address labels to {output_pdf}"
+    return report(f"Wrote return-address labels to {describe(output_pdf)}", output_pdf)
