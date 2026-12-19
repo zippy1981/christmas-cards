@@ -85,6 +85,23 @@ def prepare(
     return report(message + _validation_warning(data), labels_csv)
 
 
+MIN_SCALE, MAX_SCALE = 0.8, 1.2
+
+
+def _page_scale(scale_x: float | None, scale_y: float | None) -> labels.PageScale:
+    """The page scale from the options, else the ``label_scale_*`` settings, else 1.0."""
+    settings = get_settings()
+    x = scale_x if scale_x is not None else float(settings.get("label_scale_x", 1.0))
+    y = scale_y if scale_y is not None else float(settings.get("label_scale_y", 1.0))
+    for axis, value in (("x", x), ("y", y)):
+        if not MIN_SCALE <= value <= MAX_SCALE:
+            raise ChristmasCardsError(
+                f"The {axis} scale must be between {MIN_SCALE} and {MAX_SCALE}, not {value}. "
+                "It corrects a printer that prints slightly small, so it should be close to 1."
+            )
+    return labels.PageScale(x, y)
+
+
 def _validation_warning(data: list[dict[str, str]]) -> str:
     """A warning listing labels whose address is incomplete or inconsistent, or nothing."""
     from christmas_cards.address_validation import validate_rows
@@ -105,6 +122,8 @@ def print_labels(
     output_pdf: StdioPath = StdioPath("avery_5160_labels.pdf"),
     *,
     borders: bool = False,
+    scale_x: float | None = None,
+    scale_y: float | None = None,
 ) -> str | None:
     """Render the mailing labels as a PDF.
 
@@ -119,13 +138,25 @@ def print_labels(
         Also draw each label's outline (solid) and the text padding inside it (dashed), as
         ``xmascards labels template`` does, to see where the text falls. For test prints
         on plain paper.
+    scale_x
+        Stretch the page across by this factor, to undo a printer that prints small: the
+        expected width divided by the measured one, such as 1.025. Defaults to
+        ``label_scale_x`` in the settings, then 1.0.
+    scale_y
+        Stretch the page down by this factor. Defaults to ``label_scale_y``, then 1.0.
     """
-    count = labels.create_address_labels(labels_csv, output_pdf, borders=borders)
+    scale = _page_scale(scale_x, scale_y)
+    count = labels.create_address_labels(labels_csv, output_pdf, borders=borders, scale=scale)
     return report(f"Wrote {count} labels to {describe(output_pdf)}", output_pdf)
 
 
 @app.command
-def template(output_pdf: StdioPath = StdioPath("avery_5160_template.pdf")) -> str | None:
+def template(
+    output_pdf: StdioPath = StdioPath("avery_5160_template.pdf"),
+    *,
+    scale_x: float | None = None,
+    scale_y: float | None = None,
+) -> str | None:
     """Render a page of label outlines to check the layout lines up with a label sheet.
 
     Solid boxes are the exact size and position of each Avery 5160 label; the dashed box
@@ -136,8 +167,14 @@ def template(output_pdf: StdioPath = StdioPath("avery_5160_template.pdf")) -> st
     output_pdf
         PDF to write, or ``-`` for standard output. Print it at 100% scale on plain paper
         (see PrintingFromLinux.md).
+    scale_x
+        Stretch the page across by this factor, to undo a printer that prints small: the
+        expected width divided by the measured one, such as 1.025. Defaults to
+        ``label_scale_x`` in the settings, then 1.0.
+    scale_y
+        Stretch the page down by this factor. Defaults to ``label_scale_y``, then 1.0.
     """
-    labels.create_template(output_pdf)
+    labels.create_template(output_pdf, scale=_page_scale(scale_x, scale_y))
     return report(f"Wrote the label template to {describe(output_pdf)}", output_pdf)
 
 
@@ -146,6 +183,8 @@ def return_address(
     output_pdf: StdioPath = StdioPath("avery_5160_return_addresses.pdf"),
     *,
     address: str | None = None,
+    scale_x: float | None = None,
+    scale_y: float | None = None,
 ) -> str | None:
     """Render a page of return-address labels as a PDF.
 
@@ -155,11 +194,17 @@ def return_address(
         PDF to write, or ``-`` for standard output.
     address
         Return address, one line per label line. Defaults to ``return_address`` in the settings.
+    scale_x
+        Stretch the page across by this factor, to undo a printer that prints small: the
+        expected width divided by the measured one, such as 1.025. Defaults to
+        ``label_scale_x`` in the settings, then 1.0.
+    scale_y
+        Stretch the page down by this factor. Defaults to ``label_scale_y``, then 1.0.
     """
     address = address or get_settings().get("return_address")
     if not address:
         raise ChristmasCardsError(
             "No return address. Pass --address or set return_address in settings.toml."
         )
-    labels.create_return_address_labels(address, output_pdf)
+    labels.create_return_address_labels(address, output_pdf, scale=_page_scale(scale_x, scale_y))
     return report(f"Wrote return-address labels to {describe(output_pdf)}", output_pdf)

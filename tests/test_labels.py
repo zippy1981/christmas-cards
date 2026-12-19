@@ -357,3 +357,69 @@ def test_print_borders(run_cli: RunCli, tmp_path: Path, argv: list[str], rects: 
     # slot on both pages.
     assert pdf.count(b" re ") == rects
     assert (b"[3 2] 0 d" in pdf) == bool(argv)
+
+
+# --- scaling the page to undo a printer that prints small ----------------------------------
+
+
+class RecordingCanvas:
+    """Records the transforms :class:`labels.PageScale` applies."""
+
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, float, float]] = []
+
+    def translate(self, dx: float, dy: float) -> None:
+        self.calls.append(("translate", dx, dy))
+
+    def scale(self, x: float, y: float) -> None:
+        self.calls.append(("scale", x, y))
+
+
+def transform(calls: list[tuple[str, float, float]], x: float, y: float) -> tuple[float, float]:
+    """Where ``(x, y)`` lands after ``calls``, applied the way PDF composes them."""
+    for name, a, b in reversed(calls):
+        x, y = (x + a, y + b) if name == "translate" else (x * a, y * b)
+    return x, y
+
+
+def test_page_scale_keeps_top_left_corner() -> None:
+    c = RecordingCanvas()
+    labels.PageScale(1.025, 1.02).apply(c)  # type: ignore[arg-type]
+    assert transform(c.calls, 0, labels.PAGE_HEIGHT) == pytest.approx((0, labels.PAGE_HEIGHT))
+    x, y = transform(c.calls, 100, labels.PAGE_HEIGHT - 100)
+    assert (x, labels.PAGE_HEIGHT - y) == pytest.approx((102.5, 102))
+
+
+def test_actual_size_does_nothing() -> None:
+    c = RecordingCanvas()
+    labels.ACTUAL_SIZE.apply(c)  # type: ignore[arg-type]
+    assert c.calls == []
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+def test_template_scale_option(run_cli: RunCli, tmp_path: Path) -> None:
+    run_cli(["labels", "template", "--scale-x", "1.025", "--scale-y", "1.02"])
+    assert b"1.025 0 0 1.02 0 -15.84 cm" in (tmp_path / "avery_5160_template.pdf").read_bytes()
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+def test_print_scale_from_settings_on_every_page(run_cli: RunCli, tmp_path: Path) -> None:
+    (tmp_path / "settings.toml").write_text("label_scale_x = 1.03\n")
+    write_geocoded(tmp_path / "Geocoded_Addresses.csv", 31)
+    run_cli(["labels", "prepare"])
+    run_cli(["labels", "print"])
+    pdf = (tmp_path / "avery_5160_labels.pdf").read_bytes()
+    assert pdf.count(b"1.03 0 0 1 0 0 cm") == 2
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+def test_return_address_scale_option(run_cli: RunCli, tmp_path: Path) -> None:
+    run_cli(["labels", "return-address", "--address", "Me", "--scale-y", "1.01"])
+    assert b"1 0 0 1.01 0 -7.92 cm" in (tmp_path / "avery_5160_return_addresses.pdf").read_bytes()
+
+
+def test_scale_out_of_range(run_cli: RunCli) -> None:
+    with pytest.raises(
+        ChristmasCardsError, match=r"x scale must be between 0\.8 and 1\.2, not 2\.5"
+    ):
+        run_cli(["labels", "template", "--scale-x", "2.5"])
