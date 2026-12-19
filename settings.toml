@@ -13,8 +13,3 @@ Cranford, NJ 07016"""
 # Google Cloud project and service account, written by `xmascards google setup`.
 google_project = "xmascards-zippy"
 google_service_account = "xmascards@xmascards-zippy.iam.gserviceaccount.com"
-
-# Stretch label PDFs to undo a printer that prints slightly small: the expected distance
-# divided by the measured one (see PrintingFromLinux.md). Overridden by --scale-x/--scale-y.
-# label_scale_x = 1.027
-# label_scale_y = 1.024

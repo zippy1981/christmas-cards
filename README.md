@@ -76,7 +76,7 @@ Every command takes its input and output paths as optional arguments; run any co
 and PDFs sent straight to the printer:
 
 ```sh
-xmascards labels template - | lp -o print-scaling=none
+xmascards labels template - | lp -o print-scaling=none -o print-quality=5
 xmascards labels prepare - - < Geocoded_Addresses.csv | xmascards labels print - - | lp
 ```
 

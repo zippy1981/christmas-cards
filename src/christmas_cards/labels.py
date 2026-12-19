@@ -236,28 +236,6 @@ def first_baseline(label_y: float, font_size: float, line_count: int) -> float:
     return label_y + LABEL_HEIGHT - TEXT_PAD - 0.75 * font_size
 
 
-@dataclass(frozen=True)
-class PageScale:
-    """Stretch every page about its top-left corner, to undo a printer that prints small.
-
-    ``1.0`` is actual size. A printer that prints the grid 2.5% small needs about ``1.025``:
-    the expected distance divided by the measured one.
-    """
-
-    x: float = 1.0
-    y: float = 1.0
-
-    def apply(self, c: canvas.Canvas) -> None:
-        """Scale the rest of the current page; call it again after each ``showPage``."""
-        if (self.x, self.y) != (1.0, 1.0):
-            # Keep the top-left corner in place: (x, y) -> (x * sx, H - (H - y) * sy).
-            c.translate(0, PAGE_HEIGHT * (1 - self.y))
-            c.scale(self.x, self.y)
-
-
-ACTUAL_SIZE = PageScale()
-
-
 def draw_label_outlines(c: canvas.Canvas) -> None:
     """Outline every label on the current page.
 
@@ -276,9 +254,7 @@ def draw_label_outlines(c: canvas.Canvas) -> None:
     c.restoreState()
 
 
-def create_address_labels(
-    labels_csv: Path, output_pdf: Path, *, borders: bool = False, scale: PageScale = ACTUAL_SIZE
-) -> int:
+def create_address_labels(labels_csv: Path, output_pdf: Path, *, borders: bool = False) -> int:
     """Render one mailing label per row of ``labels_csv``; return the label count.
 
     With ``borders``, every page also gets the label outlines from
@@ -289,7 +265,6 @@ def create_address_labels(
 
     with output_pdf.open("wb") as out:
         c = canvas.Canvas(out, pagesize=letter)
-        scale.apply(c)
 
         # A border around the first page helps check the printer isn't scaling the page.
         border_thickness = 2  # px
@@ -301,7 +276,6 @@ def create_address_labels(
         for row, (x, y, new_page) in zip(rows, label_positions(), strict=False):
             if new_page:
                 c.showPage()
-                scale.apply(c)
                 if borders:
                     draw_label_outlines(c)
             size, lines = fit_lines(address_lines(row))
@@ -314,14 +288,11 @@ def create_address_labels(
     return len(rows)
 
 
-def create_return_address_labels(
-    return_address: str, output_pdf: Path, *, scale: PageScale = ACTUAL_SIZE
-) -> None:
+def create_return_address_labels(return_address: str, output_pdf: Path) -> None:
     """Render a full page of ``return_address`` labels."""
     lines = [w for raw in return_address.splitlines() for w in wrap_line(raw, FONT_SIZE)]
     with output_pdf.open("wb") as out:
         c = canvas.Canvas(out, pagesize=letter)
-        scale.apply(c)
         for _, (x, y, _new_page) in zip(range(LABELS_PER_PAGE), label_positions(), strict=False):
             c.setFont(FONT_NAME, FONT_SIZE)
             text_y = y + 0.8 * inch
@@ -331,7 +302,7 @@ def create_return_address_labels(
         c.save()
 
 
-def create_template(output_pdf: Path, *, scale: PageScale = ACTUAL_SIZE) -> None:
+def create_template(output_pdf: Path) -> None:
     """Render one page of label outlines, to check the layout against a sheet of labels.
 
     See :func:`draw_label_outlines`. Print it at 100% scale on plain paper and hold it
@@ -339,6 +310,5 @@ def create_template(output_pdf: Path, *, scale: PageScale = ACTUAL_SIZE) -> None
     """
     with output_pdf.open("wb") as out:
         c = canvas.Canvas(out, pagesize=letter)
-        scale.apply(c)
         draw_label_outlines(c)
         c.save()
