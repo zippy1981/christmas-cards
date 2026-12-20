@@ -7,11 +7,14 @@ from christmas_cards import artwork
 from christmas_cards.artwork import fmt
 from christmas_cards.artwork.background import background_document
 from christmas_cards.artwork.snowflake import StyleName, snowflake_document
+from christmas_cards.artwork.vertical_break import vertical_break_document
 from christmas_cards.artwork.wreath import wreath_document
 from christmas_cards.palette import parse_color
 from christmas_cards.streams import describe, report
 
-app = App(name="svg", help="Generate card artwork (snowflakes, backgrounds, wreaths) as SVG.")
+app = App(
+    name="svg", help="Generate card artwork (snowflakes, backgrounds, wreaths, dividers) as SVG."
+)
 
 
 @app.command
@@ -221,3 +224,47 @@ def wreath(
     artwork.write(root, output)
     framed = " and frame" if frame else ""
     return report(f"Wrote a wreath{framed} to {describe(output)}", output)
+
+
+@app.command(name="vertical-break")
+def vertical_break(
+    output: StdioPath = StdioPath("vertical-break.svg"),
+    *,
+    width: float = 170,
+    gap: float = 50,
+    diamond_width: float = 8,
+    diamond_height: float = 10,
+    color: str = "Antique Gold",
+    stroke_width: float = 1,
+) -> str | None:
+    """Draw a divider: two short rules either side of a small diamond.
+
+    Sizes are in points (72 per inch). The left rule is drawn once and mirrored to the right.
+
+    Parameters
+    ----------
+    output
+        Where to write the SVG, or ``-`` for standard output.
+    width
+        From the left end of the left rule to the right end of the right rule.
+    gap
+        The space between the two rules, with the diamond in the middle.
+    diamond_width
+        The diamond's width. 0 leaves the diamond out.
+    diamond_height
+        The diamond's height. 0 leaves the diamond out.
+    color
+        A palette color name or a hex color.
+    stroke_width
+        The rules' line width.
+    """
+    root = vertical_break_document(
+        width=width,
+        gap=gap,
+        diamond_width=diamond_width,
+        diamond_height=diamond_height,
+        color=parse_color(color),
+        stroke_width=stroke_width,
+    )
+    artwork.write(root, output)
+    return report(f"Wrote a {fmt(width)} pt divider to {describe(output)}", output)

@@ -40,7 +40,7 @@ app.command(
 app.command(
     "christmas_cards.commands.svg:app",
     name="svg",
-    help="Generate card artwork (snowflakes, backgrounds, wreaths) as SVG.",
+    help="Generate card artwork (snowflakes, backgrounds, wreaths, dividers) as SVG.",
 )
 
 
