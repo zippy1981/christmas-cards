@@ -4,19 +4,23 @@
 [![CodeQL](https://github.com/zippy1981/christmas-cards/actions/workflows/codeql.yml/badge.svg)](https://github.com/zippy1981/christmas-cards/actions/workflows/codeql.yml)
 [![Lint Markdown](https://github.com/zippy1981/christmas-cards/actions/workflows/markdown-lint.yml/badge.svg)](https://github.com/zippy1981/christmas-cards/actions/workflows/markdown-lint.yml)
 
-These are the scripts I use to cleanse my address book and print Avery 5160 mailing labels.
-They are packaged as subcommands of one executable, **`xmascards`**, built with
-[Cyclopts](https://cyclopts.readthedocs.io/), in the same way as `git` or `terraform`.
+These are the scripts I use to cleanse my address book, print Avery 5160 mailing labels,
+and generate artwork for the card itself. They are packaged as subcommands of one executable,
+**`xmascards`**, built with [Cyclopts](https://cyclopts.readthedocs.io/), in the same way as
+`git` or `terraform`.
 
 ```console
 $ xmascards --help
 Usage: xmascards COMMAND
 
-Christmas card address geocoding and Avery 5160 label printing.
+Christmas card artwork, address geocoding and Avery 5160 label printing.
 
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
 │ geocode      Geocode the address list with OpenStreetMap and Azure Maps.     │
+│ google       Set up Google Cloud access for geocoding a Google Sheet.        │
 │ labels       Prepare and print Avery 5160 mailing and return-address labels. │
+│ svg          Generate card artwork (snowflakes, backgrounds, wreaths) as     │
+│              SVG.                                                            │
 │ --help (-h)  Display this message and exit.                                  │
 │ --version    Display application version.                                    │
 ╰──────────────────────────────────────────────────────────────────────────────╯
@@ -183,6 +187,38 @@ To set things up by hand instead:
    an unknown state or province. Those labels are still written, so check them by hand. This
    catches incomplete addresses, not addresses that don't exist.
 
+## Card artwork
+
+`xmascards svg` draws the card's artwork as SVG files to import into Scribus with
+**File > Import > Import Vector File** ([ADR 0021](docs/adr/0021-generate-card-artwork-as-plain-svg.md)).
+Don't put them in an image frame: Scribus turns an SVG in an image frame into a
+low-resolution bitmap.
+
+The files are plain SVG with no Inkscape markup. Every element has an `id` (which becomes
+its object name in Scribus) and a `class`, and repeated parts are drawn once and copied with
+`<use>` and a `transform`. Sizes are in points (72 to the inch).
+
+Colors are a palette name or a hex color such as `#bd9144`. The palette is Warm Cream,
+Parchment, Ochre Gold, Antique Gold, Brick Red, Olive Leaf, Pine Green and Evergreen.
+
+### Snowflakes
+
+```sh
+xmascards svg snowflake                                   # snowflake.svg: diamond style, gold
+xmascards svg snowflake fern.svg --style fern --color "Pine Green"
+xmascards svg snowflake star.svg --style arrow --arms 8   # arms 45 degrees apart
+```
+
+A snowflake is one arm, drawn pointing up from the center of a 100 by 100 box, then copied
+around the center at equal angles. `--arms` sets how many. The styles are `arrow`,
+`crossbar` (long arms alternating with short dotted ones; needs an even number of arms),
+`diamond`, `fern` and `hexagon`. To draw your own arm, pass its markup with `--arm`:
+
+```sh
+xmascards svg snowflake mine.svg --style fern --arms 5 \
+  --arm '<g><line x1="50" y1="50" x2="50" y2="12"/><circle cx="50" cy="12" r="4"/></g>'
+```
+
 ## Development setup
 
 You need Python 3.12 or newer (3.13 is the default; see `.python-version`). Always
@@ -226,9 +262,13 @@ src/christmas_cards/
 ├── geocoding.py        # OpenStreetMap and Azure Maps lookups, address hashing
 ├── google_sheets.py    # Google credentials and in-place sheet geocoding
 ├── labels.py           # Avery 5160 layout and PDF rendering
+├── palette.py          # the card's named colors
+├── artwork/            # SVG artwork: shared helpers, one module per shape
+│   └── snowflake.py
 └── commands/
     ├── geocode.py      # `xmascards geocode ...`
-    └── labels.py       # `xmascards labels ...`
+    ├── labels.py       # `xmascards labels ...`
+    └── svg.py          # `xmascards svg ...`
 tests/                  # pytest suite (coverage gate: 90%)
 docs/adr/               # architecture decision records
 ```
