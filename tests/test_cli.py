@@ -47,3 +47,21 @@ def test_unknown_command_fails() -> None:
     with pytest.raises(SystemExit) as exc_info:
         main(["no-such-command"])
     assert exc_info.value.code != 0
+
+
+def test_main_reports_missing_file_without_traceback(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit) as exc_info:
+        main(["labels", "print", "missing.csv"])
+    assert exc_info.value.code == 1
+    assert capsys.readouterr().err == "Error: missing.csv: No such file or directory\n"
+
+
+def test_main_reraises_os_errors_without_a_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise ConnectionError("network down")
+
+    monkeypatch.setattr("christmas_cards.cli.app", fail)
+    with pytest.raises(ConnectionError):
+        main(["labels", "template"])
