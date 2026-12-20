@@ -23,6 +23,11 @@ app = App(
 # Register subcommand groups lazily as "<module>:<attribute>". Because the module
 # is not imported until the command runs, the help text is supplied here.
 app.command(
+    "christmas_cards.commands.card:app",
+    name="card",
+    help="Start a new year's card in Scribus.",
+)
+app.command(
     "christmas_cards.commands.geocode:app",
     name="geocode",
     help="Geocode the address list with OpenStreetMap and Azure Maps.",
