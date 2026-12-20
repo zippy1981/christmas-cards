@@ -25,6 +25,9 @@ dependencies = [
     "reportlab>=4.2",
     "requests>=2.32",
     "google-i18n-address>=3.1,<4",
+    # Printing straight to a printer on Windows, which has no lp (see ADR 0019).
+    "pypdfium2>=4.30; sys_platform == 'win32'",
+    "pywin32>=306; sys_platform == 'win32'",
 ]
 
 [project.scripts]
@@ -38,6 +41,8 @@ Repository = "https://github.com/zippy1981/christmas-cards"
 test = [
     "pytest>=9.1",
     "pytest-cov>=7.1",
+    # So the Windows printing code's page rendering is tested on every OS.
+    "pypdfium2>=4.30",
 ]
 # mypy type-checks tests/, so linting needs the test dependencies as well.
 lint = [
@@ -114,4 +119,9 @@ mypy_path = "src"
 # Dynaconf and google-i18n-address ship no type information.
 [[tool.mypy.overrides]]
 module = ["dynaconf", "dynaconf.*", "i18naddress", "i18naddress.*"]
+ignore_missing_imports = true
+
+# pywin32 is only installed on Windows, where mypy doesn't run; pypdfium2 ships no types.
+[[tool.mypy.overrides]]
+module = ["win32print", "win32ui", "pypdfium2"]
 ignore_missing_imports = true

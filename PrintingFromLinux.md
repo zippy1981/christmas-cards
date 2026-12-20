@@ -18,6 +18,12 @@ printer from scaling the page to fit, which would misalign the labels:
 xmascards labels print labels.csv - | lp -d MFC-L2740DW -o print-scaling=none
 ```
 
+Or let xmascards run `lp` with the right options (actual size, 600 dpi):
+
+```sh
+xmascards labels print --printer MFC-L2740DW
+```
+
 ## Print at 600 dpi
 
 With the IPP Everywhere driver, CUPS sends "Normal" quality pages to the MFC-L2740DW as a
