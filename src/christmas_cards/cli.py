@@ -52,3 +52,9 @@ def main(argv: Sequence[str] | None = None) -> None:
     except ChristmasCardsError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         sys.exit(1)
+    except OSError as exc:
+        # A missing or unreadable input file is the user's to fix, so no traceback.
+        if exc.filename is None:
+            raise
+        print(f"Error: {exc.filename}: {exc.strerror}", file=sys.stderr)
+        sys.exit(1)
