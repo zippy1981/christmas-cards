@@ -219,6 +219,26 @@ xmascards svg snowflake mine.svg --style fern --arms 5 \
   --arm '<g><line x1="50" y1="50" x2="50" y2="12"/><circle cx="50" cy="12" r="4"/></g>'
 ```
 
+### Background
+
+```sh
+xmascards svg background                     # background.svg: 5x7 in, cream, gold borders
+xmascards svg background --no-speckles --outer-border-width 2 --inner-border-width 0
+xmascards svg background --width 504 --height 360 --top-color "Warm Cream" \
+  --bottom-color "Warm Cream" --speckle-style crossbar --speckle-color "Pine Green"
+```
+
+A paper gradient (`--top-color` to `--bottom-color`), two thin borders, and small snowflakes
+scattered where the 2026 card had gold speckles. The speckles are one snowflake from
+`svg snowflake`, placed by `<use>` (`--speckle-style`, `--speckle-color`, `--speckle-size`,
+`--speckle-opacity`, or `--no-speckles`). `--outer-border-width` and `--inner-border-width`
+set the line widths; 0 leaves a border out.
+
+The drawing is the trimmed card plus `--bleed` (default 9 pt, 0.125 in) on every side, and
+its coordinates start at the trim line. The borders sit `--border-inset` (default 27 pt,
+0.375 in) inside the trim, because the 2026 prints were cut up to about 0.14 in off center,
+and a border closer to the edge shows it.
+
 ## Development setup
 
 You need Python 3.12 or newer (3.13 is the default; see `.python-version`). Always
@@ -264,7 +284,8 @@ src/christmas_cards/
 ├── labels.py           # Avery 5160 layout and PDF rendering
 ├── palette.py          # the card's named colors
 ├── artwork/            # SVG artwork: shared helpers, one module per shape
-│   └── snowflake.py
+│   ├── snowflake.py
+│   └── background.py
 └── commands/
     ├── geocode.py      # `xmascards geocode ...`
     ├── labels.py       # `xmascards labels ...`
