@@ -16,6 +16,7 @@ Usage: xmascards COMMAND
 Christmas card artwork, address geocoding and Avery 5160 label printing.
 
 ╭─ Commands ───────────────────────────────────────────────────────────────────╮
+│ card         Start a new year's card in Scribus.                             │
 │ geocode      Geocode the address list with OpenStreetMap and Azure Maps.     │
 │ google       Set up Google Cloud access for geocoding a Google Sheet.        │
 │ labels       Prepare and print Avery 5160 mailing and return-address labels. │
@@ -187,6 +188,30 @@ To set things up by hand instead:
    an unknown state or province. Those labels are still written, so check them by hand. This
    catches incomplete addresses, not addresses that don't exist.
 
+## Starting a new card
+
+```sh
+xmascards card init              # this year: <year>/card/Christmas <year> Card.sla
+xmascards card init 2027 --landscape
+xmascards card init 2027 --folder "G:/My Drive/Christmas Cards/2027"
+```
+
+`card init` makes the year's folder with a `card` subfolder holding a two-page Scribus card
+(front and back) and its `background.svg` from `xmascards svg background`
+([ADR 0022](docs/adr/0022-start-each-card-with-card-init.md)). Each page shows the
+background in a locked frame on a locked **Background** layer; design on the **Artwork**
+layer above it. The color list is just the card palette.
+
+Each page is the size of the file to upload to the printer: the 5 by 7 inch card plus
+0.125 inch of bleed on every side, 5.25 by 7.25 inches. The cyan guides mark where the card
+is cut, and the blue margins mark the safe area 0.25 inch inside that: keep text and faces
+inside the margins, and run backgrounds to the page edge. Export each page with
+**File > Export > Save as Image** at 300 dpi, giving 1575 by 2175 pixels, and upload those.
+
+The background SVG is declared at 300 pixels per inch (`--pixels-per-inch`), because Scribus
+turns an SVG in an image frame into a bitmap at its declared size; declared in points, it
+would print at 72 dpi. It won't overwrite an existing card without `--force`.
+
 ## Card artwork
 
 `xmascards svg` draws the card's artwork as SVG files to import into Scribus with
@@ -235,7 +260,8 @@ scattered where the 2026 card had gold speckles. The speckles are one snowflake 
 set the line widths; 0 leaves a border out.
 
 The drawing is the trimmed card plus `--bleed` (default 9 pt, 0.125 in) on every side, and
-its coordinates start at the trim line. The borders sit `--border-inset` (default 27 pt,
+its coordinates start at the trim line. For a Scribus image frame rather than *Import Vector
+File*, add `--pixels-per-inch 300` (see [Starting a new card](#starting-a-new-card)). The borders sit `--border-inset` (default 27 pt,
 0.375 in) inside the trim, because the 2026 prints were cut up to about 0.14 in off center,
 and a border closer to the edge shows it.
 
@@ -313,12 +339,14 @@ src/christmas_cards/
 ├── google_sheets.py    # Google credentials and in-place sheet geocoding
 ├── labels.py           # Avery 5160 layout and PDF rendering
 ├── palette.py          # the card's named colors
+├── scribus.py          # the Scribus card written by `card init`
 ├── artwork/            # SVG artwork: shared helpers, one module per shape
 │   ├── snowflake.py
 │   ├── background.py
 │   ├── wreath.py
 │   └── vertical_break.py
 └── commands/
+    ├── card.py         # `xmascards card ...`
     ├── geocode.py      # `xmascards geocode ...`
     ├── labels.py       # `xmascards labels ...`
     └── svg.py          # `xmascards svg ...`

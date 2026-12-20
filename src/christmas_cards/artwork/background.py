@@ -12,7 +12,7 @@ placed in each spot by a ``<use>``.
 
 import xml.etree.ElementTree as ET
 
-from christmas_cards.artwork import document, element, fmt, use
+from christmas_cards.artwork import document, element, fmt, size_in_pixels, use
 from christmas_cards.artwork.snowflake import BOX, snowflake_group
 from christmas_cards.errors import ChristmasCardsError
 from christmas_cards.palette import lighten
@@ -52,6 +52,7 @@ def background_document(
     speckle_color: str = "#bd9144",
     speckle_size: float = 8,
     speckle_opacity: float = 0.62,
+    pixels_per_inch: float | None = None,
 ) -> ET.Element:
     """An SVG card background, ``width`` by ``height`` points plus ``bleed`` on every side.
 
@@ -75,6 +76,9 @@ def background_document(
         Whether to scatter small snowflakes over the background.
     speckle_style, speckle_color, speckle_size, speckle_opacity
         The snowflake style and color, the average speckle size, and its opacity (0 to 1).
+    pixels_per_inch
+        Declare the size in pixels at this resolution instead of in points, for a Scribus
+        image frame (see :func:`christmas_cards.artwork.size_in_pixels`).
 
     Raises
     ------
@@ -185,4 +189,6 @@ def background_document(
                 "speckle",
                 f"translate({fmt(offset_x)} {fmt(offset_y)}) scale({fmt(scale)})",
             )
+    if pixels_per_inch is not None:
+        size_in_pixels(root, pixels_per_inch)
     return root

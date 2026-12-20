@@ -88,6 +88,7 @@ def background(
     speckle_color: str = "Ochre Gold",
     speckle_size: float = 8,
     speckle_opacity: float = 0.62,
+    pixels_per_inch: float | None = None,
 ) -> str | None:
     """Draw a card background: a paper gradient, two thin borders and scattered snowflakes.
 
@@ -131,6 +132,10 @@ def background(
         Average speckle width.
     speckle_opacity
         Speckle opacity, from 0 (invisible) to 1 (solid).
+    pixels_per_inch
+        Declare the size in pixels at this resolution (such as 300) instead of in points.
+        Use it for an SVG in a Scribus image frame, which Scribus turns into a bitmap with
+        one pixel per declared pixel; leave it out for File > Import > Import Vector File.
     """
     root = background_document(
         width=width,
@@ -149,6 +154,7 @@ def background(
         speckle_color=parse_color(speckle_color),
         speckle_size=speckle_size,
         speckle_opacity=speckle_opacity,
+        pixels_per_inch=pixels_per_inch,
     )
     artwork.write(root, output)
     size = f"{fmt(width)} by {fmt(height)} pt"

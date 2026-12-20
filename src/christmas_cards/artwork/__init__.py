@@ -85,6 +85,26 @@ def document(
     return root
 
 
+def size_in_pixels(root: ET.Element, pixels_per_inch: float) -> None:
+    """Declare the document's size in pixels at ``pixels_per_inch``, keeping its ``viewBox``.
+
+    For an SVG placed in a Scribus *image frame*, which Scribus turns into a bitmap with one
+    pixel per declared pixel: a 5.25-inch SVG declared in points becomes a 72 dpi bitmap,
+    blurry in print, but declared as 1575 px at 300 per inch it becomes a sharp 300 dpi one.
+    Don't use it for *Import Vector File*, which would make the drawing that many points wide.
+
+    Raises
+    ------
+    ChristmasCardsError
+        If ``pixels_per_inch`` isn't positive.
+    """
+    if pixels_per_inch <= 0:
+        raise ChristmasCardsError("The pixels per inch must be more than zero.")
+    for name in ("width", "height"):
+        points = float(root.get(name, "0").removesuffix("pt"))
+        root.set(name, f"{fmt(points / 72 * pixels_per_inch)}px")
+
+
 def to_text(root: ET.Element) -> str:
     """The SVG document as text, indented, with an XML declaration."""
     ET.indent(root, space="  ")
