@@ -239,6 +239,24 @@ its coordinates start at the trim line. The borders sit `--border-inset` (defaul
 0.375 in) inside the trim, because the 2026 prints were cut up to about 0.14 in off center,
 and a border closer to the edge shows it.
 
+### Wreath
+
+```sh
+xmascards svg wreath                                     # wreath.svg: the 2026 wreath
+xmascards svg wreath --outer-diameter 260 --inner-diameter 210 --frame-size 300
+xmascards svg wreath --no-frame --ornament-color-1 "#c0c0c0" --ornament-color-2 "Ochre Gold"
+```
+
+An evergreen ring (`--outer-diameter`, `--inner-diameter`) with sprays of needles, gold
+ornaments (`--ornament-color-1`) and pairs of berries (`--ornament-color-2`). Each part is
+drawn once and placed with a transform: `--sprays`, `--ornaments` and `--berry-clusters` set
+how many, spaced equally. The needles and berries scale with the ring's width.
+
+Under the wreath is a square frame with a round hole (`--frame-size`, `--frame-color`, or
+`--no-frame`). Put a square photo under it in Scribus: the frame hides the photo's corners
+and the wreath covers the edge of the hole, as with the family photo on the 2026 card. Make
+the frame color match what's around it.
+
 ## Development setup
 
 You need Python 3.12 or newer (3.13 is the default; see `.python-version`). Always
@@ -285,7 +303,8 @@ src/christmas_cards/
 ├── palette.py          # the card's named colors
 ├── artwork/            # SVG artwork: shared helpers, one module per shape
 │   ├── snowflake.py
-│   └── background.py
+│   ├── background.py
+│   └── wreath.py
 └── commands/
     ├── geocode.py      # `xmascards geocode ...`
     ├── labels.py       # `xmascards labels ...`

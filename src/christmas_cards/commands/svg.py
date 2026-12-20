@@ -7,6 +7,7 @@ from christmas_cards import artwork
 from christmas_cards.artwork import fmt
 from christmas_cards.artwork.background import background_document
 from christmas_cards.artwork.snowflake import StyleName, snowflake_document
+from christmas_cards.artwork.wreath import wreath_document
 from christmas_cards.palette import parse_color
 from christmas_cards.streams import describe, report
 
@@ -149,3 +150,74 @@ def background(
     artwork.write(root, output)
     size = f"{fmt(width)} by {fmt(height)} pt"
     return report(f"Wrote a {size} background to {describe(output)}", output)
+
+
+@app.command
+def wreath(
+    output: StdioPath = StdioPath("wreath.svg"),
+    *,
+    outer_diameter: float = 185,
+    inner_diameter: float = 151,
+    frame: bool = True,
+    frame_size: float = 226,
+    frame_color: str = "Parchment",
+    ring_color: str = "Pine Green",
+    needle_color: str = "Evergreen",
+    ornament_color_1: str = "Ochre Gold",
+    ornament_color_2: str = "Brick Red",
+    sprays: int = 8,
+    ornaments: int = 4,
+    berry_clusters: int = 4,
+) -> str | None:
+    """Draw an evergreen wreath with ornaments, over a frame that makes a square photo round.
+
+    Sizes are in points (72 per inch). Put a square photo under the frame: the frame hides
+    the photo's corners, and the wreath covers the edge of the round hole. Needle sprays,
+    berries and ornaments are each drawn once and placed with transforms.
+
+    Parameters
+    ----------
+    output
+        Where to write the SVG, or ``-`` for standard output.
+    outer_diameter
+        The ring's outside diameter.
+    inner_diameter
+        The ring's inside diameter. The needles and berries scale with the ring's width.
+    frame
+        Draw the square frame with a round hole (--no-frame for just the wreath).
+    frame_size
+        The frame's width and height. The hole is as wide as the middle of the ring.
+    frame_color
+        The frame's color: match it to what's around the wreath.
+    ring_color
+        The ring's color. The light needles and highlights are lighter versions of it.
+    needle_color
+        The dark needles' color.
+    ornament_color_1
+        The ornament balls' color.
+    ornament_color_2
+        The berries' color.
+    sprays
+        How many sprays of dark needles, spaced equally; as many lighter sprays go between.
+    ornaments
+        How many ornament balls, spaced equally from the top.
+    berry_clusters
+        How many pairs of berries, spaced equally between the ornament balls.
+    """
+    root = wreath_document(
+        outer_diameter=outer_diameter,
+        inner_diameter=inner_diameter,
+        frame=frame,
+        frame_size=frame_size,
+        frame_color=parse_color(frame_color),
+        ring_color=parse_color(ring_color),
+        needle_color=parse_color(needle_color),
+        ornament_color_1=parse_color(ornament_color_1),
+        ornament_color_2=parse_color(ornament_color_2),
+        sprays=sprays,
+        ornaments=ornaments,
+        berry_clusters=berry_clusters,
+    )
+    artwork.write(root, output)
+    framed = " and frame" if frame else ""
+    return report(f"Wrote a wreath{framed} to {describe(output)}", output)
