@@ -16,7 +16,7 @@ from christmas_cards.errors import ChristmasCardsError
 
 app = App(
     name="xmascards",
-    help="Christmas card address geocoding and Avery 5160 label printing.",
+    help="Christmas card artwork, address geocoding and Avery 5160 label printing.",
     version=__version__,
 )
 
@@ -36,6 +36,11 @@ app.command(
     "christmas_cards.commands.labels:app",
     name="labels",
     help="Prepare and print Avery 5160 mailing and return-address labels.",
+)
+app.command(
+    "christmas_cards.commands.svg:app",
+    name="svg",
+    help="Generate card artwork (snowflakes, backgrounds, wreaths) as SVG.",
 )
 
 
