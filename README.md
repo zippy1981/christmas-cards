@@ -63,7 +63,9 @@ of teeth I realized it worked in 2023 because I printed from Linux.
    To check the alignment first, run `xmascards labels template` to make
    `avery_5160_template.pdf`: a solid box the exact size of each label, with a dashed box
    inside marking the padding the text stays within. Print it on plain paper at 100% scale
-   and hold it against a label sheet up to the light.
+   and hold it against a label sheet up to the light. Add `--watermark "some text"` to
+   mark the page (in light gray, under the outlines, and small in the top margin), so test
+   prints made different ways can be told apart.
 
 7. Optionally, run `xmascards labels return-address` to make a page of return-address
    labels. The address comes from `return_address` in `settings.toml`, or `--address`.
