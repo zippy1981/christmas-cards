@@ -19,8 +19,8 @@ Christmas card artwork, address geocoding and Avery 5160 label printing.
 │ geocode      Geocode the address list with OpenStreetMap and Azure Maps.     │
 │ google       Set up Google Cloud access for geocoding a Google Sheet.        │
 │ labels       Prepare and print Avery 5160 mailing and return-address labels. │
-│ svg          Generate card artwork (snowflakes, backgrounds, wreaths) as     │
-│              SVG.                                                            │
+│ svg          Generate card artwork (snowflakes, backgrounds, wreaths,        │
+│              dividers) as SVG.                                               │
 │ --help (-h)  Display this message and exit.                                  │
 │ --version    Display application version.                                    │
 ╰──────────────────────────────────────────────────────────────────────────────╯
@@ -257,6 +257,18 @@ Under the wreath is a square frame with a round hole (`--frame-size`, `--frame-c
 and the wreath covers the edge of the hole, as with the family photo on the 2026 card. Make
 the frame color match what's around it.
 
+### Divider
+
+```sh
+xmascards svg vertical-break                 # vertical-break.svg: the 2026 divider
+xmascards svg vertical-break --width 240 --gap 30 --color "Brick Red" --diamond-width 0
+```
+
+Two short rules either side of a small diamond, to separate parts of the card. `--width`
+is the whole divider, `--gap` the space between the rules, and `--diamond-width` and
+`--diamond-height` the diamond's size (0 for no diamond). The right rule is the left one,
+mirrored with a transform.
+
 ## Development setup
 
 You need Python 3.12 or newer (3.13 is the default; see `.python-version`). Always
@@ -304,7 +316,8 @@ src/christmas_cards/
 ├── artwork/            # SVG artwork: shared helpers, one module per shape
 │   ├── snowflake.py
 │   ├── background.py
-│   └── wreath.py
+│   ├── wreath.py
+│   └── vertical_break.py
 └── commands/
     ├── geocode.py      # `xmascards geocode ...`
     ├── labels.py       # `xmascards labels ...`
