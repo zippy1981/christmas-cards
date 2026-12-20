@@ -13,3 +13,7 @@ Cranford, NJ 07016"""
 # Google Cloud project and service account, written by `xmascards google setup`.
 google_project = "xmascards-zippy"
 google_service_account = "xmascards@xmascards-zippy.iam.gserviceaccount.com"
+
+# Printer for `xmascards labels ... --send` (a CUPS queue name, or a Windows printer name).
+# Defaults to the system's default printer.
+# label_printer = "MFCL2740DW"

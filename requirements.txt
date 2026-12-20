@@ -72,12 +72,18 @@ pygments==2.21.0
     #   pytest
     #   rich
     #   rich-rst
+pypdfium2==5.15.2
+    # via
+    #   christmas-cards (pyproject.toml)
+    #   christmas-cards (pyproject.toml:dev)
 pytest==9.1.1
     # via
     #   christmas-cards (pyproject.toml:dev)
     #   pytest-cov
 pytest-cov==7.1.0
     # via christmas-cards (pyproject.toml:dev)
+pywin32==312 ; sys_platform == 'win32'
+    # via christmas-cards (pyproject.toml)
 reportlab==5.0.1
     # via christmas-cards (pyproject.toml)
 requests==2.34.2

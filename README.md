@@ -82,6 +82,16 @@ xmascards labels prepare - - < Geocoded_Addresses.csv | xmascards labels print -
 
 When a command writes to standard output, its status message goes to standard error.
 
+Or skip the PDF file and print directly, on Linux, macOS or Windows
+([ADR 0019](docs/adr/0019-print-directly-from-the-cli.md)). On Linux and macOS this prints
+at actual size and 600 dpi:
+
+```sh
+xmascards labels print --send                     # label_printer, else the default printer
+xmascards labels template --printer MFCL2740DW    # a test page on a named printer
+xmascards labels print --send --pages 1           # just the first sheet
+```
+
 ## Geocoding the Google Sheet directly
 
 `xmascards geocode sheet` reads the address list straight from Google Sheets and writes the
