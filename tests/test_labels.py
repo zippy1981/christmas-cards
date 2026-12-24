@@ -347,6 +347,41 @@ def test_template(run_cli: RunCli, tmp_path: Path) -> None:
 
 
 @pytest.mark.usefixtures("uncompressed_pdf")
+def test_template_watermark(run_cli: RunCli, tmp_path: Path) -> None:
+    run_cli(["labels", "template", "--watermark", "W1 Windows 300 dpi"])
+    pdf = (tmp_path / "avery_5160_template.pdf").read_bytes()
+    # Once across the page and once in the top margin, under all 60 outlines.
+    assert pdf.count(b"(W1 Windows 300 dpi) Tj") == 2
+    assert pdf.index(b"(W1 Windows 300 dpi) Tj") < pdf.index(b" re ")
+    assert pdf.count(b" re ") == 2 * 30
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
+def test_template_without_watermark(run_cli: RunCli, tmp_path: Path) -> None:
+    run_cli(["labels", "template"])
+    assert b" Tj" not in (tmp_path / "avery_5160_template.pdf").read_bytes()
+
+
+@pytest.mark.parametrize("text", ["W", "A much longer watermark naming the driver and resolution"])
+def test_watermark_fits_the_page(text: str) -> None:
+    """The diagonal text is at most the maximum size and no wider than the page diagonal."""
+    from reportlab.pdfgen import canvas
+
+    sizes: list[float] = []
+
+    class Recorder(canvas.Canvas):
+        def setFont(self, psfontname: str, size: float, leading: float | None = None) -> None:
+            sizes.append(size)
+            super().setFont(psfontname, size, leading)
+
+    labels.draw_watermark(Recorder(None), text)  # type: ignore[arg-type]
+    diagonal = (labels.PAGE_WIDTH**2 + labels.PAGE_HEIGHT**2) ** 0.5
+    assert sizes[0] <= labels.WATERMARK_MAX_SIZE
+    assert stringWidth(text, labels.FONT_NAME, sizes[0]) <= diagonal
+    assert sizes[1] == labels.WATERMARK_NOTE_SIZE
+
+
+@pytest.mark.usefixtures("uncompressed_pdf")
 @pytest.mark.parametrize(("argv", "rects"), [([], 1), (["--borders"], 1 + 2 * 2 * 30)])
 def test_print_borders(run_cli: RunCli, tmp_path: Path, argv: list[str], rects: int) -> None:
     write_geocoded(tmp_path / "Geocoded_Addresses.csv", 31)

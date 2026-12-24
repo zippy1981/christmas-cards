@@ -2,6 +2,7 @@
 
 import csv
 import json
+import math
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -302,13 +303,46 @@ def create_return_address_labels(return_address: str, output_pdf: Path) -> None:
         c.save()
 
 
-def create_template(output_pdf: Path) -> None:
+WATERMARK_GRAY = 0.8  # light enough that every outline stays visible through it
+WATERMARK_MAX_SIZE = 72
+WATERMARK_NOTE_SIZE = 9
+WATERMARK_NOTE_Y = PAGE_HEIGHT - 0.35 * inch  # in the top margin, above the first row
+
+
+def draw_watermark(c: canvas.Canvas, text: str) -> None:
+    """Mark the current page with ``text``, to tell test prints apart.
+
+    The text runs large and light gray corner to corner, and again small and black in the
+    top margin, which stays readable in a photo. Draw it before anything that must stay
+    on top of it.
+    """
+    c.saveState()
+    c.setFillGray(WATERMARK_GRAY)
+    diagonal = (PAGE_WIDTH**2 + PAGE_HEIGHT**2) ** 0.5
+    width = stringWidth(text, FONT_NAME, WATERMARK_MAX_SIZE)
+    size = min(WATERMARK_MAX_SIZE, WATERMARK_MAX_SIZE * 0.8 * diagonal / width)
+    c.translate(PAGE_WIDTH / 2, PAGE_HEIGHT / 2)
+    c.rotate(math.degrees(math.atan2(PAGE_HEIGHT, PAGE_WIDTH)))
+    c.setFont(FONT_NAME, size)
+    c.drawCentredString(0, -size / 3, text)
+    c.restoreState()
+
+    c.saveState()
+    c.setFont(FONT_NAME, WATERMARK_NOTE_SIZE)
+    c.drawCentredString(PAGE_WIDTH / 2, WATERMARK_NOTE_Y, text)
+    c.restoreState()
+
+
+def create_template(output_pdf: Path, *, watermark: str | None = None) -> None:
     """Render one page of label outlines, to check the layout against a sheet of labels.
 
     See :func:`draw_label_outlines`. Print it at 100% scale on plain paper and hold it
-    against a label sheet up to the light.
+    against a label sheet up to the light. ``watermark``, if given, is drawn under the
+    outlines (see :func:`draw_watermark`).
     """
     with output_pdf.open("wb") as out:
         c = canvas.Canvas(out, pagesize=letter)
+        if watermark:
+            draw_watermark(c, watermark)
         draw_label_outlines(c)
         c.save()

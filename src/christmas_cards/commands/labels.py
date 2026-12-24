@@ -147,6 +147,7 @@ def print_labels(
 def template(
     output_pdf: StdioPath | None = None,
     *,
+    watermark: str | None = None,
     send: bool = False,
     printer: str | None = None,
     pages: str | None = None,
@@ -162,6 +163,10 @@ def template(
         PDF to write, or ``-`` for standard output. Defaults to
         ``avery_5160_template.pdf``, or no file with ``--send``. Print it at 100% scale on
         plain paper (see PrintingFromLinux.md).
+    watermark
+        Text to mark the page with, such as "Windows, 300 dpi", to tell test prints apart.
+        It is drawn in light gray across the page, under the outlines, and small in the
+        top margin.
     send
         Send the PDF to a printer instead of writing a file: ``label_printer`` in the
         settings, else the system default.
@@ -172,7 +177,7 @@ def template(
     """
 
     def render(path: Path) -> str:
-        labels.create_template(path)
+        labels.create_template(path, watermark=watermark)
         return "the label template"
 
     return _render_or_send(
