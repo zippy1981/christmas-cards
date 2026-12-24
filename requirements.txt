@@ -73,9 +73,7 @@ pygments==2.21.0
     #   rich
     #   rich-rst
 pypdfium2==5.15.2
-    # via
-    #   christmas-cards (pyproject.toml)
-    #   christmas-cards (pyproject.toml:dev)
+    # via christmas-cards (pyproject.toml)
 pytest==9.1.1
     # via
     #   christmas-cards (pyproject.toml:dev)

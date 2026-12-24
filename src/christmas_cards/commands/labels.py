@@ -129,7 +129,8 @@ def print_labels(
         settings, else the system default. It prints at actual size, at 600 dpi on Linux
         and macOS (see PrintingFromLinux.md).
     printer
-        Printer to send the PDF to, which implies ``--send``.
+        Printer to send the PDF to, which implies ``--send``: a queue name, or an
+        ``ipp://`` URI to send it straight to the printer at actual size.
     pages
         With ``--send``, only these pages, such as ``1``, ``2-4`` or ``1,3-5``.
     """
@@ -171,7 +172,8 @@ def template(
         Send the PDF to a printer instead of writing a file: ``label_printer`` in the
         settings, else the system default.
     printer
-        Printer to send the PDF to, which implies ``--send``.
+        Printer to send the PDF to, which implies ``--send``: a queue name, or an
+        ``ipp://`` URI to send it straight to the printer at actual size.
     pages
         With ``--send``, only these pages.
     """
@@ -212,7 +214,8 @@ def return_address(
         Send the PDF to a printer instead of writing a file: ``label_printer`` in the
         settings, else the system default.
     printer
-        Printer to send the PDF to, which implies ``--send``.
+        Printer to send the PDF to, which implies ``--send``: a queue name, or an
+        ``ipp://`` URI to send it straight to the printer at actual size.
     pages
         With ``--send``, only these pages.
     """

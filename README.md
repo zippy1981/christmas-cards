@@ -94,6 +94,19 @@ xmascards labels template --printer MFCL2740DW    # a test page on a named print
 xmascards labels print --send --pages 1           # just the first sheet
 ```
 
+Or give the printer's IPP address instead of a queue name, to send the job straight to an
+AirPrint printer over the network, with no driver
+([ADR 0020](docs/adr/0020-print-over-ipp-to-a-printer-uri.md)). It prints at actual size and
+at 600 dpi (or the printer's highest Apple raster resolution) on any OS. On Windows, use
+this if the printer's queue uses the "Microsoft IPP Class Driver": that driver prints the
+page about 4% small.
+
+```sh
+xmascards labels print --printer ipp://192.168.1.5/ipp/print
+```
+
+Set `label_printer` in `settings.toml` to the URI to make it the default for `--send`.
+
 ## Geocoding the Google Sheet directly
 
 `xmascards geocode sheet` reads the address list straight from Google Sheets and writes the

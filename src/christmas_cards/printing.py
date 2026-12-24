@@ -1,4 +1,7 @@
-"""Send a label PDF straight to a printer, with no ``lp`` pipeline (see ADR 0019).
+"""Send a label PDF straight to a printer, with no ``lp`` pipeline (see ADRs 0019, 0020).
+
+A printer given as an ``ipp://`` or ``ipps://`` URI gets the job directly over IPP, as a
+600 dpi Apple raster, on every OS (see :mod:`christmas_cards.ipp`). Otherwise:
 
 On Linux and macOS the PDF goes to CUPS through ``lp``, at actual size and 600 dpi: the
 MFC-L2740DW prints CUPS's default 200 dpi raster about 2.5% small (see
@@ -7,7 +10,9 @@ PrintingFromLinux.md).
 Windows has no ``lp``, and printers like the MFC-L2740DW don't accept PDF, so each page is
 rendered to a bitmap at the printer's resolution with pypdfium2 and drawn through the
 Windows printing API (pywin32), placed so the page's corner lands on the paper's corner.
-Both packages are installed on Windows only.
+pywin32 is installed on Windows only. Windows' generic IPP Class Driver fits the page inside
+the printer's margins (about 96% on the MFC-L2740DW), so for that driver, print to the
+printer's URI instead.
 """
 
 import re
@@ -23,6 +28,8 @@ from christmas_cards.errors import ChristmasCardsError
 #: Actual size, and 600 dpi rather than CUPS's default 200 dpi.
 LP_OPTIONS = ("print-scaling=none", "print-quality=5")
 JOB_NAME = "xmascards labels"
+
+IPP_CLASS_DRIVER = "Microsoft IPP Class Driver"
 
 # GetDeviceCaps indexes (wingdi.h).
 LOGPIXELSX, LOGPIXELSY = 88, 90
@@ -53,8 +60,16 @@ def page_indexes(pages: str | None, count: int) -> list[int]:
 
 
 def print_pdf(pdf: Path, printer: str | None = None, pages: str | None = None) -> str:
-    """Print ``pdf`` on ``printer`` (the system default for ``None``); return a job summary."""
+    """Print ``pdf`` on ``printer`` (the system default for ``None``); return a job summary.
+
+    ``printer`` is a queue name (a CUPS queue, or a Windows printer), or an ``ipp://`` or
+    ``ipps://`` URI to send the job straight to the printer.
+    """
     check_pages(pages)
+    from christmas_cards import ipp
+
+    if ipp.is_ipp_uri(printer):
+        return ipp.print_pdf_ipp(pdf, printer, pages)
     if sys.platform == "win32":
         return print_with_windows(pdf, printer, pages)
     return print_with_lp(pdf, printer, pages)
@@ -134,4 +149,23 @@ def print_with_windows(
         dc.EndDoc()
     finally:
         dc.DeleteDC()
-    return f"Sent {len(indexes)} pages to {name} at {dpi_x} dpi"
+    summary = f"Sent {len(indexes)} pages to {name} at {dpi_x} dpi"
+    if driver_name(win32print, name) == IPP_CLASS_DRIVER:
+        summary += (
+            f". Warning: the {IPP_CLASS_DRIVER} prints the page about 4% small. To print at "
+            "actual size, give the printer's URI instead, such as "
+            "--printer ipp://192.168.1.5/ipp/print"
+        )
+    return summary
+
+
+def driver_name(win32print: Any, printer: str) -> str:
+    """The Windows driver behind ``printer``, or "" if it can't be found out."""
+    try:
+        handle = win32print.OpenPrinter(printer)
+        try:
+            return str(win32print.GetPrinter(handle, 2)["pDriverName"])
+        finally:
+            win32print.ClosePrinter(handle)
+    except Exception:  # only used for a hint, so any failure just means no hint
+        return ""

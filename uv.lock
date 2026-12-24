@@ -316,7 +316,7 @@ dependencies = [
     { name = "google-auth" },
     { name = "google-i18n-address" },
     { name = "gspread" },
-    { name = "pypdfium2", marker = "sys_platform == 'win32'" },
+    { name = "pypdfium2" },
     { name = "pywin32", marker = "sys_platform == 'win32'" },
     { name = "reportlab" },
     { name = "requests" },
@@ -325,7 +325,6 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "mypy" },
-    { name = "pypdfium2" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
@@ -334,7 +333,6 @@ dev = [
 ]
 lint = [
     { name = "mypy" },
-    { name = "pypdfium2" },
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
@@ -342,7 +340,6 @@ lint = [
     { name = "types-requests" },
 ]
 test = [
-    { name = "pypdfium2" },
     { name = "pytest" },
     { name = "pytest-cov" },
 ]
@@ -354,7 +351,7 @@ requires-dist = [
     { name = "google-auth", specifier = ">=2.40,<3" },
     { name = "google-i18n-address", specifier = ">=3.1,<4" },
     { name = "gspread", specifier = ">=6.1,<7" },
-    { name = "pypdfium2", marker = "sys_platform == 'win32'", specifier = ">=4.30" },
+    { name = "pypdfium2", specifier = ">=4.30" },
     { name = "pywin32", marker = "sys_platform == 'win32'", specifier = ">=306" },
     { name = "reportlab", specifier = ">=4.2" },
     { name = "requests", specifier = ">=2.32" },
@@ -363,7 +360,6 @@ requires-dist = [
 [package.metadata.requires-dev]
 dev = [
     { name = "mypy", specifier = ">=2.4" },
-    { name = "pypdfium2", specifier = ">=4.30" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "ruff", specifier = ">=0.16" },
@@ -372,7 +368,6 @@ dev = [
 ]
 lint = [
     { name = "mypy", specifier = ">=2.4" },
-    { name = "pypdfium2", specifier = ">=4.30" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
     { name = "ruff", specifier = ">=0.16" },
@@ -380,7 +375,6 @@ lint = [
     { name = "types-requests" },
 ]
 test = [
-    { name = "pypdfium2", specifier = ">=4.30" },
     { name = "pytest", specifier = ">=9.1" },
     { name = "pytest-cov", specifier = ">=7.1" },
 ]

@@ -14,6 +14,8 @@ Cranford, NJ 07016"""
 google_project = "xmascards-zippy"
 google_service_account = "xmascards@xmascards-zippy.iam.gserviceaccount.com"
 
-# Printer for `xmascards labels ... --send` (a CUPS queue name, or a Windows printer name).
+# Printer for `xmascards labels ... --send`: a CUPS queue name, a Windows printer name, or an
+# ipp:// URI to send straight to an AirPrint printer at actual size (ADR 0020).
 # Defaults to the system's default printer.
 # label_printer = "MFCL2740DW"
+# label_printer = "ipp://192.168.1.5/ipp/print"

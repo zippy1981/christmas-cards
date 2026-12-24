@@ -145,6 +145,11 @@ def fake_win32(monkeypatch: pytest.MonkeyPatch) -> list[Any]:
     log: list[Any] = []
     win32print = types.ModuleType("win32print")
     win32print.GetDefaultPrinter = lambda: "Default Printer"  # type: ignore[attr-defined]
+    win32print.OpenPrinter = lambda name: name  # type: ignore[attr-defined]
+    win32print.GetPrinter = lambda handle, level: {  # type: ignore[attr-defined]
+        "pDriverName": "Brother Laser Type1 Class Driver"
+    }
+    win32print.ClosePrinter = lambda handle: None  # type: ignore[attr-defined]
     win32ui = types.ModuleType("win32ui")
     win32ui.CreateDC = lambda: FakeDC(log)  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "win32print", win32print)
@@ -184,6 +189,25 @@ def test_windows_named_printer_and_pages(fake_win32: list[Any], tmp_path: Path) 
     result = printing.print_with_windows(pdf, "Brother", "1", draw=lambda *args: None)
     assert result == "Sent 1 pages to Brother at 600 dpi"
     assert fake_win32[0] == ("printer", "Brother")
+
+
+def test_windows_warns_about_ipp_class_driver(
+    fake_win32: list[Any], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = tmp_path / "t.pdf"
+    labels.create_template(pdf)
+    win32print = sys.modules["win32print"]
+    monkeypatch.setattr(
+        win32print, "GetPrinter", lambda handle, level: {"pDriverName": printing.IPP_CLASS_DRIVER}
+    )
+    result = printing.print_with_windows(pdf, "Brother", None, draw=lambda *args: None)
+    assert result.startswith("Sent 1 pages to Brother at 600 dpi. Warning: the Microsoft IPP")
+    assert "--printer ipp://" in result
+
+
+def test_driver_name_unknown() -> None:
+    win32print = types.ModuleType("win32print")  # no OpenPrinter at all
+    assert printing.driver_name(win32print, "P") == ""
 
 
 def test_windows_without_pywin32(monkeypatch: pytest.MonkeyPatch) -> None:
